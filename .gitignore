@@ -8,3 +8,7 @@ reports/
 
 # Skill evaluation workspaces and generated benchmark artifacts
 skills/bot-build-workspace/
+
+# Playwright runtime reports
+dashboard/test-results/
+dashboard/playwright-report/
