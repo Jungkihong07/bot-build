@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
 
   if (!body.dryRun) {
     const preflight = runPreflight()
-    const ok = preflight.symlink && preflight.token && preflight.chatId.ok && preflight.dmPolicy !== null
+    const ok = preflight.symlink && preflight.claude?.installed && preflight.claude.authenticated && preflight.token && preflight.chatId.ok && preflight.dmPolicy !== null
     if (!ok) {
       return NextResponse.json({ error: 'preflight_failed', preflight }, { status: 412 })
     }

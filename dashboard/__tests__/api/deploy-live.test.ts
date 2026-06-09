@@ -15,6 +15,13 @@ describe('live deploy safety', () => {
     vi.doMock('../../app/api/preflight/checks', () => ({
       runPreflight: () => ({
         symlink: true,
+        claude: {
+          installed: true,
+          authenticated: true,
+          authMethod: 'oauth',
+          apiProvider: 'firstParty',
+          error: null,
+        },
         token: true,
         chatId: { ok: false, senderId: '413681870828732437' },
         dmPolicy: 'allowlist',
@@ -35,6 +42,13 @@ describe('live deploy safety', () => {
     vi.doMock('../../app/api/preflight/checks', () => ({
       runPreflight: () => ({
         symlink: true,
+        claude: {
+          installed: true,
+          authenticated: true,
+          authMethod: 'oauth',
+          apiProvider: 'firstParty',
+          error: null,
+        },
         token: true,
         chatId: { ok: true, senderId: '413681870828732437' },
         dmPolicy: 'allowlist',

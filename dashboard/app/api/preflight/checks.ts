@@ -1,9 +1,11 @@
+import { spawnSync } from 'child_process'
 import { existsSync, readFileSync } from 'fs'
 import { homedir } from 'os'
 import { join } from 'path'
 import type { PreflightResult } from '../../../lib/types'
 
 const DISCORD_DIR = join(homedir(), '.claude', 'channels', 'discord')
+const AUTH_STATUS_TIMEOUT_MS = 5_000
 
 function readJson(path: string): Record<string, unknown> | null {
   try {
@@ -15,6 +17,50 @@ function readJson(path: string): Record<string, unknown> | null {
 
 export function checkSymlink(): boolean {
   return existsSync(join(homedir(), '.claude', 'skills', 'bot-build'))
+}
+
+function claudeCliPath(): string {
+  return process.env.CLAUDE_CLI_PATH ?? 'claude'
+}
+
+function parseAuthStatus(value: string): Record<string, unknown> | null {
+  try {
+    return JSON.parse(value) as Record<string, unknown>
+  } catch {
+    return null
+  }
+}
+
+export function checkClaudeCli(): PreflightResult['claude'] {
+  const result = spawnSync(claudeCliPath(), ['auth', 'status'], {
+    encoding: 'utf-8',
+    timeout: AUTH_STATUS_TIMEOUT_MS,
+  })
+
+  if (result.error) {
+    return {
+      installed: false,
+      authenticated: false,
+      authMethod: null,
+      apiProvider: null,
+      error: result.error.message,
+    }
+  }
+
+  const stdout = typeof result.stdout === 'string' ? result.stdout.trim() : ''
+  const stderr = typeof result.stderr === 'string' ? result.stderr.trim() : ''
+  const data = parseAuthStatus(stdout)
+  const authenticated = result.status === 0 && data?.loggedIn === true
+  const authMethod = typeof data?.authMethod === 'string' ? data.authMethod : null
+  const apiProvider = typeof data?.apiProvider === 'string' ? data.apiProvider : null
+
+  return {
+    installed: true,
+    authenticated,
+    authMethod,
+    apiProvider,
+    error: authenticated ? null : stderr || 'Claude CLI is not logged in',
+  }
 }
 
 export function checkToken(): boolean {
@@ -54,6 +100,7 @@ export function checkDmPolicy(): PreflightResult['dmPolicy'] {
 export function runPreflight(): PreflightResult {
   return {
     symlink: checkSymlink(),
+    claude: checkClaudeCli(),
     token: checkToken(),
     chatId: checkChatId(),
     dmPolicy: checkDmPolicy(),

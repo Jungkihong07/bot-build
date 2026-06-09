@@ -53,6 +53,13 @@ export interface WizardState {
 
 export interface PreflightResult {
   symlink: boolean
+  claude: {
+    installed: boolean
+    authenticated: boolean
+    authMethod: string | null
+    apiProvider: string | null
+    error: string | null
+  }
   token: boolean
   chatId: { ok: boolean; senderId: string | null }
   dmPolicy: 'allowlist' | 'pairing' | 'disabled' | null

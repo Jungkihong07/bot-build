@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import type { PreflightResult } from '../lib/types'
 
 function preflightOk(result: PreflightResult): boolean {
-  return result.symlink && result.token && result.chatId.ok && result.dmPolicy === 'allowlist'
+  return result.symlink && result.claude.installed && result.claude.authenticated && result.token && result.chatId.ok && result.dmPolicy === 'allowlist'
 }
 
 export function PreflightBadge({ onResult }: { onResult: (ok: boolean) => void }) {
@@ -43,6 +43,8 @@ export function PreflightBadge({ onResult }: { onResult: (ok: boolean) => void }
 
   const checks = [
     { label: '스킬 링크', ok: result.symlink },
+    { label: 'Claude CLI', ok: result.claude.installed },
+    { label: 'Claude 로그인', ok: result.claude.authenticated },
     { label: 'Discord 토큰', ok: result.token },
     { label: 'chatId', ok: result.chatId.ok },
     { label: 'allowlist', ok: result.dmPolicy === 'allowlist' },
