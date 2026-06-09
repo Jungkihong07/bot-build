@@ -1,0 +1,10 @@
+# Local orchestration/runtime state
+.omc/
+.superpowers/
+
+# Generated bot/document artifacts
+outputs/
+reports/
+
+# Skill evaluation workspaces and generated benchmark artifacts
+skills/bot-build-workspace/
