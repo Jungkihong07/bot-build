@@ -14,10 +14,25 @@ interface Step3TasksProps {
   onPrev: () => void
 }
 
-const FIELDS: Array<{ key: keyof TasksForm; label: string }> = [
-  { key: 'daily', label: '매일' },
-  { key: 'weekly', label: '매주' },
-  { key: 'instant', label: '즉시 알림' },
+const FIELDS: Array<{ key: keyof TasksForm; label: string; placeholder: string; hint: string }> = [
+  {
+    key: 'daily',
+    label: '매일',
+    placeholder: '예: 오전 7시 일정 + 메일 통합 브리핑',
+    hint: '매일 자동으로 실행할 정기 보고 업무를 입력하세요.',
+  },
+  {
+    key: 'weekly',
+    label: '매주',
+    placeholder: '예: 매주 월요일 지난주 회의 요약 및 미답신 메일 정리',
+    hint: '주 1회 실행할 정기 리포트 업무를 입력하세요.',
+  },
+  {
+    key: 'instant',
+    label: '즉시 알림',
+    placeholder: '예: VIP 발신자 메일 도착 시 즉시 알림',
+    hint: '특정 조건 발생 시 실시간으로 알릴 내용을 입력하세요.',
+  },
 ]
 
 const ROUTE_OPTIONS: Array<{ id: RouteMode; label: string; description: string }> = [
@@ -31,6 +46,18 @@ const ROUTE_OPTIONS: Array<{ id: RouteMode; label: string; description: string }
     label: '채널 분리',
     description: '브리핑, 긴급 알림, 주간 요약을 업무별 Discord 채널로 나눕니다.',
   },
+]
+
+const COMMON_MCPS: Array<{ id: string; label: string }> = [
+  { id: 'gmail', label: 'Gmail' },
+  { id: 'calendar', label: 'Calendar' },
+  { id: 'notion', label: 'Notion' },
+  { id: 'meta-ads', label: 'Meta Ads' },
+  { id: 'google-ads', label: 'Google Ads' },
+  { id: 'google-sheets', label: 'Sheets' },
+  { id: 'firecrawl', label: 'Firecrawl' },
+  { id: 'buffer', label: 'Buffer' },
+  { id: 'ga4', label: 'GA4' },
 ]
 
 function parseMcps(value: string): string[] {
@@ -49,6 +76,12 @@ export function Step3Tasks({
 }: Step3TasksProps) {
   const [mcpInput, setMcpInput] = useState(mcps.join(', '))
 
+  function toggleMcp(id: string) {
+    const next = mcps.includes(id) ? mcps.filter((m) => m !== id) : [...mcps, id]
+    onMcpsChange(next)
+    setMcpInput(next.join(', '))
+  }
+
   return (
     <section className="flex h-full flex-col">
       <div className="mb-5">
@@ -58,13 +91,15 @@ export function Step3Tasks({
 
       <div className="grid gap-4 rounded-md border border-stone-200 bg-white p-5">
         {FIELDS.map((field) => (
-          <label key={field.key} className="grid gap-2">
+          <label key={field.key} className="grid gap-1">
             <span className="text-sm font-medium text-stone-700">{field.label}</span>
+            <span className="text-xs text-stone-400">{field.hint}</span>
             <textarea
-              rows={3}
+              rows={2}
               value={value[field.key]}
+              placeholder={field.placeholder}
               onChange={(event) => onChange({ [field.key]: event.target.value })}
-              className="resize-none rounded-md border border-stone-300 px-3 py-2 text-sm leading-6 text-stone-950 outline-none focus:border-teal-700"
+              className="mt-1 resize-none rounded-md border border-stone-300 px-3 py-2 text-sm leading-6 text-stone-950 outline-none placeholder:text-stone-400 focus:border-teal-700"
             />
           </label>
         ))}
@@ -97,17 +132,36 @@ export function Step3Tasks({
             </div>
           </div>
 
-          <label className="grid gap-2">
-            <span className="text-sm font-medium text-stone-700">필요 MCP</span>
+          <div className="grid gap-2">
+            <label htmlFor="mcp-input" className="text-sm font-medium text-stone-700">필요 MCP</label>
+            <div className="flex flex-wrap gap-1.5">
+              {COMMON_MCPS.map((mcp) => (
+                <button
+                  key={mcp.id}
+                  type="button"
+                  onClick={() => toggleMcp(mcp.id)}
+                  className={[
+                    'h-7 rounded-full border px-3 text-xs font-medium transition-colors',
+                    mcps.includes(mcp.id)
+                      ? 'border-teal-700 bg-teal-700 text-white'
+                      : 'border-stone-300 text-stone-600 hover:border-stone-400',
+                  ].join(' ')}
+                >
+                  {mcp.label}
+                </button>
+              ))}
+            </div>
             <input
+              id="mcp-input"
               value={mcpInput}
+              placeholder="직접 입력 (쉼표로 구분)"
               onChange={(event) => {
                 setMcpInput(event.target.value)
                 onMcpsChange(parseMcps(event.target.value))
               }}
-              className="h-11 rounded-md border border-stone-300 px-3 text-sm text-stone-950 outline-none focus:border-teal-700"
+              className="h-9 rounded-md border border-stone-300 px-3 text-sm text-stone-950 outline-none placeholder:text-stone-400 focus:border-teal-700"
             />
-          </label>
+          </div>
         </div>
       </div>
 

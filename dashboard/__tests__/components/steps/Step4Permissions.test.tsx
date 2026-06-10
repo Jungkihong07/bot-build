@@ -21,13 +21,39 @@ function Step4Harness({ onPermissionsChange }: { onPermissionsChange: (value: Pa
 }
 
 describe('Step4Permissions', () => {
-  it('keeps spaces and commas visible while editing permission lists', async () => {
+  it('adds a tag when Enter is pressed and calls onChange with array', async () => {
     const onPermissionsChange = vi.fn()
     render(<Step4Harness onPermissionsChange={onPermissionsChange} />)
 
-    await userEvent.type(screen.getByLabelText('자동 OK'), '일정 조회, 메일 요약')
+    const input = screen.getByLabelText('자동 OK')
+    await userEvent.type(input, '일정 조회{Enter}')
 
-    expect(screen.getByLabelText('자동 OK')).toHaveValue('일정 조회, 메일 요약')
+    expect(screen.getByText('일정 조회')).toBeInTheDocument()
+    expect(onPermissionsChange).toHaveBeenCalledWith({ allow: ['일정 조회'] })
+  })
+
+  it('splits on comma and creates multiple tags', async () => {
+    const onPermissionsChange = vi.fn()
+    render(<Step4Harness onPermissionsChange={onPermissionsChange} />)
+
+    const input = screen.getByLabelText('자동 OK')
+    await userEvent.type(input, '일정 조회,메일 요약{Enter}')
+
+    expect(screen.getByText('일정 조회')).toBeInTheDocument()
+    expect(screen.getByText('메일 요약')).toBeInTheDocument()
     expect(onPermissionsChange).toHaveBeenLastCalledWith({ allow: ['일정 조회', '메일 요약'] })
+  })
+
+  it('removes a tag when the delete button is clicked', async () => {
+    const onPermissionsChange = vi.fn()
+    render(<Step4Harness onPermissionsChange={onPermissionsChange} />)
+
+    const input = screen.getByLabelText('자동 OK')
+    await userEvent.type(input, '삭제할항목{Enter}')
+    expect(screen.getByText('삭제할항목')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByLabelText('삭제할항목 삭제'))
+    expect(screen.queryByText('삭제할항목')).not.toBeInTheDocument()
+    expect(onPermissionsChange).toHaveBeenLastCalledWith({ allow: [] })
   })
 })

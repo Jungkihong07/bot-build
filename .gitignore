@@ -1,6 +1,12 @@
 # Local orchestration/runtime state
 .omc/
+.omx/
 .superpowers/
+
+# Local agent/browser tooling
+.brv/
+.claude/
+.playwright-mcp/
 
 # Generated bot/document artifacts
 outputs/

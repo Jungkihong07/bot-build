@@ -40,17 +40,31 @@ function Step3Harness({
 }
 
 describe('Step3Tasks', () => {
-  it('edits route mode and MCP list', async () => {
+  it('edits route mode and MCP list via text input', async () => {
     const onRouteModeChange = vi.fn()
     const onMcpsChange = vi.fn()
 
     render(<Step3Harness onRouteModeChange={onRouteModeChange} onMcpsChange={onMcpsChange} />)
 
     await userEvent.click(screen.getByRole('button', { name: '채널 분리' }))
-    await userEvent.type(screen.getByLabelText('필요 MCP'), 'gmail, notion')
+    await userEvent.type(screen.getByLabelText('필요 MCP'), 'slack, notion')
 
     expect(onRouteModeChange).toHaveBeenCalledWith('channels')
+    expect(onMcpsChange).toHaveBeenLastCalledWith(['slack', 'notion'])
+  })
+
+  it('toggles common MCP chips', async () => {
+    const onMcpsChange = vi.fn()
+    render(<Step3Harness onRouteModeChange={vi.fn()} onMcpsChange={onMcpsChange} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Gmail' }))
+    expect(onMcpsChange).toHaveBeenLastCalledWith(['gmail'])
+
+    await userEvent.click(screen.getByRole('button', { name: 'Notion' }))
     expect(onMcpsChange).toHaveBeenLastCalledWith(['gmail', 'notion'])
+
+    await userEvent.click(screen.getByRole('button', { name: 'Gmail' }))
+    expect(onMcpsChange).toHaveBeenLastCalledWith(['notion'])
   })
 
   it('explains each route mode with hover tooltips', () => {

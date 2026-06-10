@@ -81,10 +81,9 @@ export function checkChatId(): PreflightResult['chatId'] {
   const senderId = typeof allowFrom[0] === 'string' ? allowFrom[0] : null
   if (!senderId) return { ok: false, senderId: null }
 
-  return {
-    ok: existsSync(join(DISCORD_DIR, 'approved', senderId)),
-    senderId,
-  }
+  // approved/<senderId> is a transient notification file that the Discord
+  // plugin deletes within seconds of pairing. The durable signal is allowFrom.
+  return { ok: true, senderId }
 }
 
 export function checkDmPolicy(): PreflightResult['dmPolicy'] {

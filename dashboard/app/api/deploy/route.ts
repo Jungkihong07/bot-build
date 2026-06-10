@@ -46,6 +46,7 @@ export async function POST(req: NextRequest) {
   const child = spawn(claudeCliPath(), ['-p', prompt], {
     cwd: rootDir(),
     env: process.env,
+    stdio: ['ignore', 'pipe', 'pipe'],
   })
 
   child.stdout.on('data', (data: Buffer) => {
