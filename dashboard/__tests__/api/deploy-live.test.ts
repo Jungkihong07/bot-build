@@ -1,4 +1,3 @@
-import { EventEmitter } from 'events'
 import { NextRequest } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultWizardFormData } from '../../lib/types'
@@ -9,6 +8,7 @@ describe('live deploy safety', () => {
     vi.restoreAllMocks()
     vi.doUnmock('child_process')
     vi.doUnmock('../../app/api/preflight/checks')
+    vi.doUnmock('../../lib/provisioner')
   })
 
   it('rejects live deployment when preflight fails', async () => {
@@ -38,7 +38,16 @@ describe('live deploy safety', () => {
     expect(await response.json()).toMatchObject({ error: 'preflight_failed' })
   })
 
-  it('marks the job as failed when Claude cannot spawn', async () => {
+  it('uses deterministic provisioning for live deployment instead of spawning claude -p', async () => {
+    const detectChannelsState = vi.fn(() => ({
+      channelsRunning: true,
+      channelsCwd: '/Users/gihong_noteubug/Documents/project/study/marketing-os-mcp-setup/bot-build',
+    }))
+    const provisionBot = vi.fn(() => ({
+      logs: ['[1/6] preflight 통과', '[6/6] channels 세션 확인 완료', '봇 준비 완료'],
+      files: ['CLAUDE.md', '.claude/settings.json'],
+    }))
+
     vi.doMock('../../app/api/preflight/checks', () => ({
       runPreflight: () => ({
         symlink: true,
@@ -54,17 +63,26 @@ describe('live deploy safety', () => {
         dmPolicy: 'allowlist',
       }),
     }))
-    vi.doMock('child_process', () => {
-      const spawn = () => {
-        const child = new EventEmitter() as EventEmitter & { stdout: EventEmitter; stderr: EventEmitter }
-        child.stdout = new EventEmitter()
-        child.stderr = new EventEmitter()
-        queueMicrotask(() => child.emit('error', new Error('missing claude binary')))
-        return child
-      }
-
-      return { spawn, default: { spawn } }
-    })
+    vi.doMock('child_process', () => ({
+      spawn: () => {
+        throw new Error('claude -p should not be spawned for live deploy')
+      },
+      spawnSync: () => {
+        throw new Error('live deploy route test should not inspect processes directly')
+      },
+      default: {
+        spawn: () => {
+          throw new Error('claude -p should not be spawned for live deploy')
+        },
+        spawnSync: () => {
+          throw new Error('live deploy route test should not inspect processes directly')
+        },
+      },
+    }))
+    vi.doMock('../../lib/provisioner', () => ({
+      detectChannelsState,
+      provisionBot,
+    }))
 
     const { POST } = await import('../../app/api/deploy/route')
     const { GET } = await import('../../app/api/status/[jobId]/route')
@@ -80,7 +98,11 @@ describe('live deploy safety', () => {
     })
     const text = await status.text()
 
-    expect(text).toContain('claude 실행 실패')
-    expect(text).toContain('"error":"claude 실행 실패: missing claude binary"')
+    expect(detectChannelsState).toHaveBeenCalledTimes(1)
+    expect(provisionBot).toHaveBeenCalledTimes(1)
+    expect(text).toContain('[1/6] preflight 통과')
+    expect(text).toContain('봇 준비 완료')
+    expect(text).toContain('CLAUDE.md')
+    expect(text).toContain('"done":true')
   })
 })

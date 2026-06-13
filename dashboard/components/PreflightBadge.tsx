@@ -1,11 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { isLiveDeployPreflightOk } from '../lib/preflight'
 import type { PreflightResult } from '../lib/types'
-
-function preflightOk(result: PreflightResult): boolean {
-  return result.symlink && result.claude.installed && result.claude.authenticated && result.token && result.chatId.ok && result.dmPolicy === 'allowlist'
-}
 
 export function PreflightBadge({ onResult }: { onResult: (ok: boolean) => void }) {
   const [result, setResult] = useState<PreflightResult | null>(null)
@@ -19,7 +16,7 @@ export function PreflightBadge({ onResult }: { onResult: (ok: boolean) => void }
       .then((data: PreflightResult) => {
         if (!mounted) return
         setResult(data)
-        onResult(preflightOk(data))
+        onResult(isLiveDeployPreflightOk(data))
       })
       .catch(() => {
         if (mounted) onResult(false)
@@ -47,7 +44,7 @@ export function PreflightBadge({ onResult }: { onResult: (ok: boolean) => void }
     { label: 'Claude 로그인', ok: result.claude.authenticated },
     { label: 'Discord 토큰', ok: result.token },
     { label: 'chatId', ok: result.chatId.ok },
-    { label: 'allowlist', ok: result.dmPolicy === 'allowlist' },
+    { label: 'DM 정책', ok: result.dmPolicy !== null },
   ]
 
   return (

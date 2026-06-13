@@ -1,8 +1,9 @@
-import { spawn } from 'child_process'
 import { NextRequest, NextResponse } from 'next/server'
 import type { DeployRequest, DeployResponse } from '../../../lib/types'
-import { buildDeployPrompt, claudeCliPath, writeDryRunBotArtifacts } from '../../../lib/claude'
+import { writeDryRunBotArtifacts } from '../../../lib/claude'
 import { appendJobLog, jobLogs, markJobDone, markJobError } from '../../../lib/deployJobs'
+import { isLiveDeployPreflightOk } from '../../../lib/preflight'
+import { detectChannelsState, provisionBot } from '../../../lib/provisioner'
 import { runPreflight } from '../preflight/checks'
 
 function rootDir(): string {
@@ -16,7 +17,7 @@ export async function POST(req: NextRequest) {
 
   if (!body.dryRun) {
     const preflight = runPreflight()
-    const ok = preflight.symlink && preflight.claude?.installed && preflight.claude.authenticated && preflight.token && preflight.chatId.ok && preflight.dmPolicy !== null
+    const ok = isLiveDeployPreflightOk(preflight)
     if (!ok) {
       return NextResponse.json({ error: 'preflight_failed', preflight }, { status: 412 })
     }
@@ -42,35 +43,21 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ jobId, mode } satisfies DeployResponse)
   }
 
-  const prompt = buildDeployPrompt(body.formData)
-  const child = spawn(claudeCliPath(), ['-p', prompt], {
-    cwd: rootDir(),
-    env: process.env,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
-
-  child.stdout.on('data', (data: Buffer) => {
-    data.toString().split('\n').filter(Boolean).forEach((line) => appendJobLog(jobId, line))
-  })
-
-  child.stderr.on('data', (data: Buffer) => {
-    data.toString().split('\n').filter(Boolean).forEach((line) => appendJobLog(jobId, `[ERR] ${line}`))
-  })
-
-  child.on('error', (error) => {
-    const message = `claude 실행 실패: ${error.message}`
+  try {
+    const projectRoot = rootDir()
+    const result = provisionBot(projectRoot, body.formData, detectChannelsState())
+    const job = jobLogs.get(jobId)
+    if (job) {
+      job.logs.push(...result.logs)
+      job.files = result.files
+      markJobDone(jobId)
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'bot provisioning failed'
     appendJobLog(jobId, `[ERR] ${message}`)
     markJobError(jobId, message)
-  })
-
-  child.on('close', (code) => {
-    appendJobLog(jobId, `[DONE] exit code: ${code}`)
-    if (code === 0) {
-      markJobDone(jobId)
-    } else {
-      markJobError(jobId, `claude 종료 코드: ${code}`)
-    }
-  })
+    return NextResponse.json({ error: message }, { status: 500 })
+  }
 
   return NextResponse.json({ jobId, mode } satisfies DeployResponse)
 }
