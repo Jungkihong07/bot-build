@@ -263,7 +263,7 @@ export function Step5Deploy({ formData, preflightOk, mcpStatuses, onPrev }: Step
           </p>
           {mode === 'live' ? (
             <p className="mt-1 text-sm" style={{ color: 'var(--brand-text)', opacity: 0.85 }}>
-              봇이 Discord DM으로 "배포 완료"를 보냈습니다. 휴대폰 알림을 확인하세요.
+              봇이 Discord DM으로 &ldquo;배포 완료&rdquo;를 보냈습니다. 휴대폰 알림을 확인하세요.
             </p>
           ) : null}
           {files.length ? (

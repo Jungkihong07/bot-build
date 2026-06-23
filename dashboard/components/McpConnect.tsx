@@ -30,7 +30,9 @@ export function McpConnect({ mcps, mode, onStatusChange }: McpConnectProps) {
   const [statuses, setStatuses] = useState<McpConnectionStatus[]>([])
   const [keys, setKeys] = useState<Record<string, string>>({})
   const onStatusChangeRef = useRef(onStatusChange)
-  onStatusChangeRef.current = onStatusChange
+  useEffect(() => {
+    onStatusChangeRef.current = onStatusChange
+  })
 
   const refresh = useCallback(async () => {
     const next = await fetchStatus(mcps)
@@ -66,13 +68,17 @@ export function McpConnect({ mcps, mode, onStatusChange }: McpConnectProps) {
   }, [refresh])
 
   // Auto-register http (auto) servers as soon as they're detected as not-installed.
+  // Deferred to a microtask so the optimistic setState in install() doesn't run
+  // synchronously inside the effect body (cascading-render lint rule).
   useEffect(() => {
-    for (const s of statuses) {
-      const entry = catalogEntry(s.id)
-      if (entry?.tier === 'auto' && s.state === 'not-installed') {
-        void install(s.id)
-      }
-    }
+    const pending = statuses
+      .filter((s) => catalogEntry(s.id)?.tier === 'auto' && s.state === 'not-installed')
+      .map((s) => s.id)
+    if (pending.length === 0) return
+    const timer = setTimeout(() => {
+      for (const id of pending) void install(id)
+    }, 0)
+    return () => clearTimeout(timer)
   }, [statuses, install])
 
   if (mode === 'summary') {
