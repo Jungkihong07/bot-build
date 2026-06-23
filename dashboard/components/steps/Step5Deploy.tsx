@@ -106,6 +106,11 @@ export function Step5Deploy({ formData, preflightOk, mcpStatuses, onPrev }: Step
     const source = new EventSource(`/api/status/${body.jobId}`)
     eventSourceRef.current = source
 
+    // Once the stream reports a terminal result we close it ourselves; the
+    // resulting connection-close fires `onerror`, which must NOT clobber the
+    // already-settled state (otherwise a successful run flashes as an error).
+    let settled = false
+
     source.onmessage = (event) => {
       const data = JSON.parse(event.data) as { line?: string; done?: boolean; error?: string; files?: string[] }
       const line = data.line
@@ -113,10 +118,12 @@ export function Step5Deploy({ formData, preflightOk, mcpStatuses, onPrev }: Step
       if (line) setLogs((current) => [...current, line])
       if (data.files) setFiles(data.files)
       if (data.done) {
+        settled = true
         setState('done')
         source.close()
       }
       if (error) {
+        settled = true
         setLogs((current) => [...current, error])
         setState('error')
         source.close()
@@ -124,6 +131,7 @@ export function Step5Deploy({ formData, preflightOk, mcpStatuses, onPrev }: Step
     }
 
     source.onerror = () => {
+      if (settled) return
       setState('error')
       source.close()
     }
