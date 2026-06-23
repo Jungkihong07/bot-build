@@ -10,10 +10,17 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   webServer: {
-    command: 'npm run dev -- --hostname 127.0.0.1 --port 3100',
+    // Run against a production build, not `next dev`. Two reasons:
+    //  1. `next dev` defaults to Turbopack, which panics on the symlinked
+    //     node_modules inside a git worktree ("points out of the filesystem
+    //     root"). `next build`/`next start` use webpack and follow the symlink.
+    //  2. Dev's per-route cold compilation + hydration timing makes the first
+    //     interactions flaky (clicks fire before React hydrates). A pre-built
+    //     server is fully compiled and hydrates immediately, so E2E is stable.
+    command: 'npm run build && npm run start -- --hostname 127.0.0.1 --port 3100',
     url: 'http://127.0.0.1:3100',
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    timeout: 180_000,
   },
   projects: [
     {

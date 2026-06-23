@@ -16,6 +16,15 @@ test('creates verified bot artifacts through the wizard dry-run flow', async ({ 
     })
   })
 
+  // Step 3 now renders MCP status via /api/mcp/status (claude mcp list). Stub it so
+  // detection display is deterministic and never blocks on the real CLI. gmail/calendar
+  // are manual-tier, so their cards render from the catalog label regardless of state.
+  await page.route('**/api/mcp/status*', async (route) => {
+    const ids = (new URL(route.request().url()).searchParams.get('ids') ?? '')
+      .split(',').map((s) => s.trim()).filter(Boolean)
+    await route.fulfill({ json: ids.map((id) => ({ id, tier: 'manual', state: 'manual' })) })
+  })
+
   await page.goto('/')
 
   await expect(page.getByRole('heading', { name: '나만의 비서 봇 구축' })).toBeVisible()
@@ -64,9 +73,12 @@ test('creates verified bot artifacts through the wizard dry-run flow', async ({ 
   const plist = readFileSync(join(outputDir, 'launchd-preview', 'com.marketing-os.daily-briefing.plist'), 'utf-8')
 
   expect(manifest.routeMode).toBe('dm')
-  expect(manifest.mcps).toEqual(['gmail', 'calendar'])
+  // gmail+calendar from the daily field; notion is detected from the preset's
+  // weekly text ("…지난주 놓친 메일 정리" — 정리 is a notion keyword), which this
+  // test leaves intact.
+  expect(manifest.mcps).toEqual(['gmail', 'calendar', 'notion'])
   expect(manifest.tasks.daily).toBe('매일 아침 오늘 일정과 새 메일을 통합 브리핑')
   expect(settingsPreview.patch.channels.discord.routeMode).toBe('dm')
-  expect(settingsPreview.patch.channels.discord.mcps).toEqual(['gmail', 'calendar'])
+  expect(settingsPreview.patch.channels.discord.mcps).toEqual(['gmail', 'calendar', 'notion'])
   expect(plist).toContain('매일 아침 오늘 일정과 새 메일을 통합 브리핑')
 })
