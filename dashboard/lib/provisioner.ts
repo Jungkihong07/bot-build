@@ -9,6 +9,11 @@ import { installLaunchdAgents, type InstallLaunchdDeps } from './launchd'
 import { installCron, type InstallCronDeps } from './cron'
 import { installOperationsDoc, type InstallOperationsDeps } from './operations'
 import { installAccessPolicy, type InstallAccessDeps } from './access'
+import type { McpConnectionStatus } from './mcpStatus'
+
+export interface VerifyDeps {
+  inspectMcp?: (ids: string[]) => McpConnectionStatus[]
+}
 
 export interface ActivationDeps {
   channelIds?: string[]
@@ -240,6 +245,7 @@ export function provisionBot(
   formData: WizardFormData,
   channels: ChannelsState = { channelsRunning: false, channelsCwd: null, pid: null },
   activation?: ActivationDeps,
+  verify?: VerifyDeps,
 ): ProvisionResult {
   const files: string[] = []
   const logs: string[] = []
@@ -271,6 +277,11 @@ export function provisionBot(
     logs.push('봇 준비 완료')
   } else {
     logs.push('봇 설정 완료 - channels 세션 재시작 후 적용')
+  }
+
+  if (verify?.inspectMcp && formData.mcps.length > 0) {
+    const mcpStatuses = verify.inspectMcp(formData.mcps)
+    logs.push(`MCP 연결 상태: ${mcpStatuses.map((s) => `${s.id}=${s.state}`).join(', ')}`)
   }
 
   return { logs, files }

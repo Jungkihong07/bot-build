@@ -197,6 +197,18 @@ describe('provisionBot', () => {
     expect(settings.permissions.ask).toContain('mcp__existing__pattern')
     expect(settings.permissions.ask).toContain('mcp__gmail__send_*')
   })
+
+  it('logs mcp connection summary when an inspector is provided', async () => {
+    const root = await makeRoot()
+    const result = provisionBot(
+      root,
+      { ...defaultWizardFormData, preset: 'Z', mcps: ['firecrawl'] },
+      undefined,
+      undefined,
+      { inspectMcp: () => [{ id: 'firecrawl', tier: 'key', state: 'connected' }] },
+    )
+    expect(result.logs.some((l) => l.includes('firecrawl=connected'))).toBe(true)
+  })
 })
 
 describe('restartChannelsSession', () => {
