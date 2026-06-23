@@ -222,3 +222,74 @@ button, input, textarea, select { font: inherit; }
 
 /* ─── Range slider (jade) ───────────────────────────────────────────── */
 input[type="range"] { accent-color: var(--brand); }
+
+/* ─── Schedule strip — the "when" line under each task ───────────────────
+   Styled as a console status row: a mono label + clock glyph, compact
+   tabular controls, and a live jade summary pill that previews the schedule. */
+.sched {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.625rem;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.625rem 0.5rem 0.75rem;
+  background: var(--surface-sub);
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--brand-soft-bd);
+  border-radius: var(--radius-md);
+}
+.sched-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;       /* 11px */
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.sched-label svg { color: var(--brand); flex-shrink: 0; }
+.sched-input,
+.sched-select {
+  height: 2rem;
+  padding: 0 0.625rem;
+  background: var(--surface);
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;       /* 13px */
+  font-variant-numeric: tabular-nums;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.sched-input { width: auto; }
+.sched-select { cursor: pointer; }
+.sched-input:focus,
+.sched-select:focus {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgb(12 138 115 / .14);
+}
+/* Live preview of the resolved schedule — the strip's signature element */
+.sched-summary {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;         /* 12px */
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--brand-text);
+  background: var(--brand-dim);
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+.sched-note {
+  flex-basis: 100%;
+  font-size: 0.6875rem;
+  color: var(--subtle);
+}

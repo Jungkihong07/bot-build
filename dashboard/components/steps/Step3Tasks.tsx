@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 import type { TasksForm } from '../../lib/types'
 import { recommendMcpsFromTasks } from '../../lib/mcpRecommend'
-import { WEEKDAY_LABELS } from '../../lib/schedule'
+import { WEEKDAY_LABELS, describeInstantInterval } from '../../lib/schedule'
 import { McpConnect } from '../McpConnect'
 import type { McpConnectionStatus } from '../../lib/mcpStatus'
 
@@ -14,6 +14,15 @@ const INSTANT_INTERVAL_OPTIONS: Array<{ minutes: number; label: string }> = [
   { minutes: 120, label: '2시간마다' },
   { minutes: 360, label: '6시간마다' },
 ]
+
+function ClockIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </svg>
+  )
+}
 
 interface Step3TasksProps {
   value: TasksForm
@@ -85,26 +94,27 @@ export function Step3Tasks({ value, mcps, onChange, onMcpsChange, onStatusChange
             </label>
 
             {field.key === 'daily' && (
-              <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--subtle)' }}>
-                <span>실행 시각</span>
+              <div className="sched">
+                <span className="sched-label"><ClockIcon /> 실행 시점</span>
                 <input
                   type="time"
                   aria-label="매일 실행 시각"
                   value={value.dailyTime ?? '07:00'}
                   onChange={(event) => onChange({ dailyTime: event.target.value })}
-                  className="field-input px-2 py-1"
+                  className="sched-input"
                 />
+                <span className="sched-summary">매일 {value.dailyTime ?? '07:00'}</span>
               </div>
             )}
 
             {field.key === 'weekly' && (
-              <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--subtle)' }}>
-                <span>실행 요일·시각</span>
+              <div className="sched">
+                <span className="sched-label"><ClockIcon /> 실행 시점</span>
                 <select
                   aria-label="매주 실행 요일"
                   value={value.weeklyDay ?? 1}
                   onChange={(event) => onChange({ weeklyDay: Number(event.target.value) })}
-                  className="field-input px-2 py-1"
+                  className="sched-select"
                 >
                   {Object.entries(WEEKDAY_LABELS).map(([day, label]) => (
                     <option key={day} value={day}>{label}</option>
@@ -115,25 +125,29 @@ export function Step3Tasks({ value, mcps, onChange, onMcpsChange, onStatusChange
                   aria-label="매주 실행 시각"
                   value={value.weeklyTime ?? '07:00'}
                   onChange={(event) => onChange({ weeklyTime: event.target.value })}
-                  className="field-input px-2 py-1"
+                  className="sched-input"
                 />
+                <span className="sched-summary">
+                  매주 {WEEKDAY_LABELS[value.weeklyDay ?? 1]} {value.weeklyTime ?? '07:00'}
+                </span>
               </div>
             )}
 
             {field.key === 'instant' && (
-              <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--subtle)' }}>
-                <span>확인 주기</span>
+              <div className="sched">
+                <span className="sched-label"><ClockIcon /> 확인 주기</span>
                 <select
                   aria-label="즉시 알림 확인 주기"
                   value={value.instantIntervalMinutes ?? 60}
                   onChange={(event) => onChange({ instantIntervalMinutes: Number(event.target.value) })}
-                  className="field-input px-2 py-1"
+                  className="sched-select"
                 >
                   {INSTANT_INTERVAL_OPTIONS.map((opt) => (
                     <option key={opt.minutes} value={opt.minutes}>{opt.label}</option>
                   ))}
                 </select>
-                <span className="opacity-70">cron 폴링이라 &quot;즉시&quot;는 이 주기로 확인합니다</span>
+                <span className="sched-summary">{describeInstantInterval(value.instantIntervalMinutes)} 확인</span>
+                <span className="sched-note">cron 폴링이라 &lsquo;즉시&rsquo;도 이 주기로 확인합니다.</span>
               </div>
             )}
           </div>
