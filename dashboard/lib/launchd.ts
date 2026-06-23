@@ -4,6 +4,19 @@ import { join } from 'path'
 import { spawnSync } from 'child_process'
 import type { WizardFormData } from './types'
 import { buildClaudeInvocation, resolveCliPath } from './cli'
+import { parseHHMM, normalizeWeekday, WEEKDAY_LABELS, formatTime } from './schedule'
+
+// Resolve the StartCalendarInterval dict for each scheduled task from the
+// wizard's schedule fields, falling back to the historical defaults.
+function dailyInterval(formData: WizardFormData): Record<string, number> {
+  const { hour, minute } = parseHHMM(formData.tasks.dailyTime, { hour: 7, minute: 0 })
+  return { Hour: hour, Minute: minute }
+}
+
+function weeklyInterval(formData: WizardFormData): Record<string, number> {
+  const { hour, minute } = parseHHMM(formData.tasks.weeklyTime, { hour: 7, minute: 0 })
+  return { Weekday: normalizeWeekday(formData.tasks.weeklyDay), Hour: hour, Minute: minute }
+}
 
 export interface LaunchdAgentSpec {
   label: string
@@ -80,7 +93,7 @@ export function renderLaunchdAgents(rootDir: string, formData: WizardFormData): 
     specs.push({
       label,
       fileName: `${label}.plist`,
-      content: buildPlist(label, cliPath, formData.tasks.daily, rootDir, { Hour: 7, Minute: 0 }),
+      content: buildPlist(label, cliPath, formData.tasks.daily, rootDir, dailyInterval(formData)),
     })
   }
 
@@ -89,7 +102,7 @@ export function renderLaunchdAgents(rootDir: string, formData: WizardFormData): 
     specs.push({
       label,
       fileName: `${label}.plist`,
-      content: buildPlist(label, cliPath, formData.tasks.weekly, rootDir, { Weekday: 1, Hour: 7, Minute: 0 }),
+      content: buildPlist(label, cliPath, formData.tasks.weekly, rootDir, weeklyInterval(formData)),
     })
   }
 
@@ -115,25 +128,29 @@ export function installLaunchdAgents(
   ensureDir(agentsDir)
 
   // Build specs here so we can use the resolved cliPath from deps
-  const specs: Array<{ label: string; fileName: string; content: string; friendlyName: string }> = []
+  const specs: Array<{ label: string; fileName: string; content: string; friendlyName: string; when: string }> = []
 
   if (formData.tasks.daily) {
     const label = 'com.marketing-os.daily-briefing'
+    const { Hour, Minute } = dailyInterval(formData)
     specs.push({
       label,
       fileName: `${label}.plist`,
-      content: buildPlist(label, cliPath, formData.tasks.daily, rootDir, { Hour: 7, Minute: 0 }),
+      content: buildPlist(label, cliPath, formData.tasks.daily, rootDir, { Hour, Minute }),
       friendlyName: '데일리 브리핑',
+      when: `매일 ${formatTime(Hour, Minute)}`,
     })
   }
 
   if (formData.tasks.weekly) {
     const label = 'com.marketing-os.weekly-report'
+    const { Weekday, Hour, Minute } = weeklyInterval(formData)
     specs.push({
       label,
       fileName: `${label}.plist`,
-      content: buildPlist(label, cliPath, formData.tasks.weekly, rootDir, { Weekday: 1, Hour: 7, Minute: 0 }),
+      content: buildPlist(label, cliPath, formData.tasks.weekly, rootDir, { Weekday, Hour, Minute }),
       friendlyName: '위클리 리포트',
+      when: `매주 ${WEEKDAY_LABELS[Weekday]} ${formatTime(Hour, Minute)}`,
     })
   }
 
@@ -145,7 +162,7 @@ export function installLaunchdAgents(
     const displayPath = `~/Library/LaunchAgents/${spec.fileName}`
     writeFile(absPath, spec.content)
     load(absPath)
-    logs.push(`${spec.friendlyName} launchd 설치+load 완료: ${displayPath}`)
+    logs.push(`${spec.friendlyName} launchd 설치+load 완료 (${spec.when}): ${displayPath}`)
     files.push(displayPath)
   }
 

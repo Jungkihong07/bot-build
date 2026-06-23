@@ -1,6 +1,7 @@
 import { spawnSync } from 'child_process'
 import type { WizardFormData } from './types'
 import { buildClaudeInvocation, resolveCliPath, shellQuote } from './cli'
+import { buildInstantSchedule, describeInstantInterval } from './schedule'
 
 export const CRON_MARKER = '# bot-build:instant'
 
@@ -20,7 +21,7 @@ export function buildCronLine(
   if (!instantTask) return null
 
   const cliPath = deps?.cliPath ?? resolveCliPath()
-  const schedule = deps?.schedule ?? '0 * * * *'
+  const schedule = deps?.schedule ?? buildInstantSchedule(formData.tasks.instantIntervalMinutes)
 
   // cron has a minimal PATH, so run through a login shell that loads the user's
   // profile/PATH; shellQuote wraps the inner invocation as one safe argument.
@@ -40,7 +41,7 @@ export function installCron(
   }
 
   const cliPath = deps?.cliPath ?? resolveCliPath()
-  const schedule = deps?.schedule ?? '0 * * * *'
+  const schedule = deps?.schedule ?? buildInstantSchedule(formData.tasks.instantIntervalMinutes)
 
   const readCrontab =
     deps?.readCrontab ??
@@ -66,5 +67,6 @@ export function installCron(
 
   writeCrontab(content)
 
-  return { logs: [`cron 즉시 알림 폴링 등록: ${schedule}`], files: [] }
+  const interval = deps?.schedule ? schedule : describeInstantInterval(formData.tasks.instantIntervalMinutes)
+  return { logs: [`cron 즉시 알림 폴링 등록 (${interval}): ${schedule}`], files: [] }
 }

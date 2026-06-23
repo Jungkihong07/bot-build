@@ -161,6 +161,41 @@ describe('renderLaunchdAgents', () => {
     expect(specs[0].content).toContain('일간 요약')
   })
 
+  it('honors custom dailyTime / weeklyDay / weeklyTime over the defaults', () => {
+    const formData = {
+      ...defaultWizardFormData,
+      tasks: {
+        daily: '일간 요약',
+        weekly: '주간 요약',
+        instant: '',
+        dailyTime: '09:30',
+        weeklyDay: 5, // Friday
+        weeklyTime: '18:15',
+      },
+    }
+    const specs = renderLaunchdAgents('/project', formData)
+
+    const daily = specs.find((s) => s.label === 'com.marketing-os.daily-briefing')!
+    expect(daily.content).toContain('<key>Hour</key>\n\t\t<integer>9</integer>')
+    expect(daily.content).toContain('<key>Minute</key>\n\t\t<integer>30</integer>')
+    expect(daily.content).not.toContain('<key>Weekday</key>')
+
+    const weekly = specs.find((s) => s.label === 'com.marketing-os.weekly-report')!
+    expect(weekly.content).toContain('<key>Weekday</key>\n\t\t<integer>5</integer>')
+    expect(weekly.content).toContain('<key>Hour</key>\n\t\t<integer>18</integer>')
+    expect(weekly.content).toContain('<key>Minute</key>\n\t\t<integer>15</integer>')
+  })
+
+  it('falls back to defaults when schedule fields are malformed', () => {
+    const formData = {
+      ...defaultWizardFormData,
+      tasks: { daily: '일간', weekly: '', instant: '', dailyTime: 'bad' },
+    }
+    const specs = renderLaunchdAgents('/project', formData)
+    expect(specs[0].content).toContain('<key>Hour</key>\n\t\t<integer>7</integer>')
+    expect(specs[0].content).toContain('<key>Minute</key>\n\t\t<integer>0</integer>')
+  })
+
   it('XML-escapes special characters in task text', () => {
     const formData = {
       ...defaultWizardFormData,
