@@ -12,6 +12,7 @@ import type {
   WizardStep,
 } from '../lib/types'
 import { defaultWizardFormData } from '../lib/types'
+import type { McpConnectionStatus } from '../lib/mcpStatus'
 
 function clampStep(step: number): WizardStep {
   return Math.min(Math.max(step, 1), 5) as WizardStep
@@ -21,6 +22,7 @@ export function useWizard() {
   const [currentStep, setCurrentStep] = useState<WizardStep>(1)
   const [formData, setFormData] = useState<WizardFormData>(defaultWizardFormData)
   const [isPreflightOk, setIsPreflightOk] = useState(false)
+  const [mcpStatuses, setMcpStatuses] = useState<McpConnectionStatus[]>([])
 
   function setStep(step: number) {
     setCurrentStep(clampStep(step))
@@ -91,6 +93,8 @@ export function useWizard() {
     formData,
     isPreflightOk,
     setIsPreflightOk,
+    mcpStatuses,
+    setMcpStatuses,
     setStep,
     nextStep,
     prevStep,

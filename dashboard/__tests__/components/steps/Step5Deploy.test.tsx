@@ -5,7 +5,7 @@ import { defaultWizardFormData } from '../../../lib/types'
 
 describe('Step5Deploy', () => {
   it('gates live deployment until preflight passes', () => {
-    render(<Step5Deploy formData={defaultWizardFormData} preflightOk={false} onPrev={() => {}} />)
+    render(<Step5Deploy formData={defaultWizardFormData} preflightOk={false} mcpStatuses={[]} onPrev={() => {}} />)
 
     expect(screen.getByRole('button', { name: '실제 배포' })).toBeDisabled()
     expect(screen.getByRole('button', { name: '검증 생성' })).not.toBeDisabled()

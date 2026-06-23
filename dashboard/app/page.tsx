@@ -16,6 +16,8 @@ export default function Home() {
     formData,
     isPreflightOk,
     setIsPreflightOk,
+    mcpStatuses,
+    setMcpStatuses,
     setStep,
     nextStep,
     prevStep,
@@ -68,6 +70,7 @@ export default function Home() {
                   mcps={formData.mcps}
                   onChange={updateTasks}
                   onMcpsChange={updateMcps}
+                  onStatusChange={setMcpStatuses}
                   onNext={nextStep}
                   onPrev={prevStep}
                 />
@@ -83,7 +86,7 @@ export default function Home() {
                 />
               ) : null}
 
-              {currentStep === 5 ? <Step5Deploy formData={formData} preflightOk={isPreflightOk} onPrev={prevStep} /> : null}
+              {currentStep === 5 ? <Step5Deploy formData={formData} preflightOk={isPreflightOk} mcpStatuses={mcpStatuses} onPrev={prevStep} /> : null}
             </div>
           </div>
         </main>

@@ -2,10 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { WizardFormData } from '../../lib/types'
+import { McpConnect } from '../McpConnect'
+import type { McpConnectionStatus } from '../../lib/mcpStatus'
 
 interface Step5DeployProps {
   formData: WizardFormData
   preflightOk: boolean
+  mcpStatuses: McpConnectionStatus[]
   onPrev: () => void
 }
 
@@ -45,7 +48,7 @@ function CheckRow({ ok, label }: { ok: boolean; label: string }) {
   )
 }
 
-export function Step5Deploy({ formData, preflightOk, onPrev }: Step5DeployProps) {
+export function Step5Deploy({ formData, preflightOk, mcpStatuses, onPrev }: Step5DeployProps) {
   const [state, setState] = useState<DeployState>('idle')
   const [mode, setMode] = useState<'dry-run' | 'live' | null>(null)
   const [logs, setLogs] = useState<string[]>([])
@@ -177,6 +180,18 @@ export function Step5Deploy({ formData, preflightOk, onPrev }: Step5DeployProps)
               </dd>
             </div>
           </dl>
+
+          {(() => {
+            const pending = mcpStatuses.filter((s) => s.state !== 'connected' && s.state !== 'manual')
+            return pending.length > 0 ? (
+              <div className="mt-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800">
+                아직 연결되지 않은 MCP: {pending.map((s) => s.id).join(', ')} — 지금 배포해도 되지만, 인증 완료 전엔 해당 기능이 동작하지 않습니다.
+              </div>
+            ) : null
+          })()}
+          <div className="mt-4">
+            <McpConnect mcps={mcpStatuses.map((s) => s.id)} mode="summary" />
+          </div>
 
           <div className="mt-5 flex flex-wrap gap-2">
             <button

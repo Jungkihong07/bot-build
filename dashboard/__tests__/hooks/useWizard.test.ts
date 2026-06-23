@@ -60,4 +60,11 @@ describe('useWizard', () => {
     expect(result.current.formData.routeMode).toBe('channels')
     expect(result.current.formData.mcps).toEqual(['gmail', 'notion'])
   })
+
+  it('stores mcp connection statuses', () => {
+    const { result } = renderHook(() => useWizard())
+    expect(result.current.mcpStatuses).toEqual([])
+    act(() => result.current.setMcpStatuses([{ id: 'firecrawl', tier: 'key', state: 'connected' }]))
+    expect(result.current.mcpStatuses[0].state).toBe('connected')
+  })
 })
