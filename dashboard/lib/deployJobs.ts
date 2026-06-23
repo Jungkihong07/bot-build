@@ -17,11 +17,16 @@ export function appendJobLog(jobId: string, line: string) {
   job.logs.push(line)
 }
 
+function scheduleJobCleanup(jobId: string) {
+  setTimeout(() => jobLogs.delete(jobId), 10 * 60 * 1000).unref()
+}
+
 export function markJobDone(jobId: string) {
   const job = jobLogs.get(jobId)
   if (!job || job.status === 'error') return
   job.status = 'done'
   job.done = true
+  scheduleJobCleanup(jobId)
 }
 
 export function markJobError(jobId: string, error: string) {
@@ -30,4 +35,5 @@ export function markJobError(jobId: string, error: string) {
   job.status = 'error'
   job.done = false
   job.error = error
+  scheduleJobCleanup(jobId)
 }

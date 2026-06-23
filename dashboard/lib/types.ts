@@ -1,4 +1,4 @@
-export type PresetId = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'Z'
+export type PresetId = 'A' | 'B' | 'C' | 'D' | 'E' | 'Z'
 export type WizardStep = 1 | 2 | 3 | 4 | 5
 
 export type PersonaTone = 'subordinate' | 'friendly' | 'formal'
@@ -43,6 +43,7 @@ export interface WizardFormData {
   permissions: PermissionsForm
   routeMode: RouteMode
   mcps: string[]
+  channelIds?: string[]
 }
 
 export interface WizardState {
@@ -100,4 +101,5 @@ export const defaultWizardFormData: WizardFormData = {
   },
   routeMode: 'dm',
   mcps: [],
+  channelIds: [],
 }

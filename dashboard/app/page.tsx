@@ -23,7 +23,6 @@ export default function Home() {
     updatePersona,
     updateTasks,
     updatePermissions,
-    setRouteMode,
     updateMcps,
   } = useWizard()
 
@@ -32,20 +31,29 @@ export default function Home() {
   }, [setIsPreflightOk])
 
   return (
-    <div className="min-h-screen bg-stone-50 text-stone-950">
+    <div className="min-h-screen text-stone-950" style={{ background: 'var(--background)' }}>
       <div className="flex min-h-screen">
         <Sidebar currentStep={currentStep} onStepClick={setStep} preflightOk={isPreflightOk} />
-        <main className="flex min-w-0 flex-1 flex-col px-5 py-5 lg:px-8">
-          <div className="mb-5 flex flex-col gap-3 border-b border-stone-200 pb-5 lg:flex-row lg:items-center lg:justify-between">
+        <main className="flex min-w-0 flex-1 flex-col px-6 py-7 lg:px-10">
+          {/* Header */}
+          <header className="mb-6 flex flex-col gap-4 pb-6 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="text-sm font-medium text-teal-700">Claude Channels</p>
-              <h2 className="mt-1 text-xl font-semibold text-stone-950">나만의 비서 봇 구축</h2>
+              <p className="eyebrow">Claude Channels</p>
+              <h2 className="mt-2 text-[1.7rem] font-bold tracking-tight text-stone-950" style={{ letterSpacing: '-0.025em' }}>나만의 비서 봇 구축</h2>
             </div>
             <PreflightBadge onResult={handlePreflight} />
-          </div>
+          </header>
 
-          <div className="min-h-0 flex-1 rounded-md border border-stone-200 bg-stone-50 p-1">
-            <div className="h-full rounded-md bg-stone-50 p-3 lg:p-5">
+          {/* Content card */}
+          <div
+            className="min-h-0 flex-1 rounded-2xl p-6 lg:p-8"
+            style={{
+              background: 'var(--surface)',
+              boxShadow: 'var(--shadow-md)',
+              border: '1px solid var(--border)',
+            }}
+          >
+            <div className="h-full">
               {currentStep === 1 ? (
                 <Step1Preset selected={formData.preset} onSelect={setPreset} onNext={nextStep} />
               ) : null}
@@ -57,10 +65,8 @@ export default function Home() {
               {currentStep === 3 ? (
                 <Step3Tasks
                   value={formData.tasks}
-                  routeMode={formData.routeMode}
                   mcps={formData.mcps}
                   onChange={updateTasks}
-                  onRouteModeChange={setRouteMode}
                   onMcpsChange={updateMcps}
                   onNext={nextStep}
                   onPrev={prevStep}
@@ -70,6 +76,7 @@ export default function Home() {
               {currentStep === 4 ? (
                 <Step4Permissions
                   value={formData.permissions}
+                  mcps={formData.mcps}
                   onChange={updatePermissions}
                   onNext={nextStep}
                   onPrev={prevStep}

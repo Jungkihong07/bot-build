@@ -32,9 +32,12 @@ describe('useWizard', () => {
     act(() => result.current.setPreset('A'))
 
     expect(result.current.formData.preset).toBe('A')
-    expect(result.current.formData.persona.tone).toBe('subordinate')
-    expect(result.current.formData.tasks.daily).toContain('일정')
-    expect(result.current.formData.permissions.deny).toContain('메일 삭제')
+    expect(result.current.formData.persona.tone).toBe('friendly')
+    expect(result.current.formData.routeMode).toBe('dm')
+    expect(result.current.formData.tasks.daily).toContain('메일')
+    // presets now use valid MCP tool patterns, not prose labels
+    expect(result.current.formData.permissions.deny).toContain('mcp__gmail__delete_*')
+    expect(result.current.formData.permissions.allow).toContain('mcp__gmail__search_*')
   })
 
   it('merges partial form updates', () => {

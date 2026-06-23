@@ -60,7 +60,6 @@ export async function GET(_req: NextRequest, context: RouteContext) {
     headers: {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',
-      Connection: 'keep-alive',
     },
   })
 }

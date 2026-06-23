@@ -3,7 +3,8 @@ import type { DeployRequest, DeployResponse } from '../../../lib/types'
 import { writeDryRunBotArtifacts } from '../../../lib/claude'
 import { appendJobLog, jobLogs, markJobDone, markJobError } from '../../../lib/deployJobs'
 import { isLiveDeployPreflightOk } from '../../../lib/preflight'
-import { detectChannelsState, provisionBot } from '../../../lib/provisioner'
+import { detectChannelsState, provisionBot, restartChannelsSession } from '../../../lib/provisioner'
+import { notifyDeployment } from '../../../lib/discord'
 import { runPreflight } from '../preflight/checks'
 
 function rootDir(): string {
@@ -45,12 +46,32 @@ export async function POST(req: NextRequest) {
 
   try {
     const projectRoot = rootDir()
-    const result = provisionBot(projectRoot, body.formData, detectChannelsState())
+    const channelsState = detectChannelsState()
+    const activate = process.env.BOT_BUILD_NO_RESTART !== '1'
+    const result = provisionBot(
+      projectRoot,
+      body.formData,
+      channelsState,
+      activate ? { channelIds: body.formData.channelIds ?? [] } : undefined,
+    )
     const job = jobLogs.get(jobId)
     if (job) {
       job.logs.push(...result.logs)
       job.files = result.files
-      markJobDone(jobId)
+      if (activate) {
+        job.logs.push(...restartChannelsSession(projectRoot, channelsState))
+        // Deployment is only "complete" once Discord confirms it — send the
+        // confirmation DM and gate completion on its success.
+        const notify = await notifyDeployment(body.formData)
+        job.logs.push(...notify.logs)
+        if (notify.ok) {
+          markJobDone(jobId)
+        } else {
+          markJobError(jobId, notify.error ?? 'Discord 배포 확인 실패')
+        }
+      } else {
+        markJobDone(jobId)
+      }
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : 'bot provisioning failed'

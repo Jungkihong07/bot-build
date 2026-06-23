@@ -24,38 +24,6 @@ function escapeXml(value: string): string {
     .replaceAll("'", '&apos;')
 }
 
-export function claudeCliPath(): string {
-  return process.env.CLAUDE_CLI_PATH ?? 'claude'
-}
-
-export function buildDeployPrompt(formData: WizardFormData): string {
-  return [
-    'bot-build 스킬을 사용해 다음 설정으로 봇을 배포해줘.',
-    'STEP 4 종합 분석, STEP 5 산출물 저장, STEP 5.5 운영 매뉴얼 작성, STEP 5.7 설치 자동화까지 실행해줘.',
-    '',
-    `프리셋: ${formData.preset ?? 'Z'}`,
-    `라우팅: ${formData.routeMode === 'channels' ? '채널 분리' : 'DM 통합'}`,
-    '',
-    '페르소나:',
-    `- 시그니처: ${formData.persona.signature || '(없음)'}`,
-    `- 톤: ${formData.persona.tone}`,
-    `- 언어: ${formData.persona.language}`,
-    `- 최대 줄수: ${formData.persona.maxLines}`,
-    '',
-    '업무 3개:',
-    `- 매일: ${formData.tasks.daily}`,
-    `- 매주: ${formData.tasks.weekly}`,
-    `- 즉시 알림: ${formData.tasks.instant}`,
-    '',
-    '권한 정책:',
-    `- 자동 OK: ${list(formData.permissions.allow)}`,
-    `- 승인 필요: ${list(formData.permissions.approvalRequired)}`,
-    `- 금지: ${list(formData.permissions.deny)}`,
-    '',
-    `필요 MCP: ${list(formData.mcps)}`,
-  ].join('\n')
-}
-
 export function createDryRunBotArtifacts(
   formData: WizardFormData,
   date = todayString(),
@@ -170,7 +138,7 @@ ${formData.mcps.length ? formData.mcps.map((mcp) => `- ${mcp}: 활성 확인 대
         discord: {
           routeMode: formData.routeMode,
           mcps: formData.mcps,
-          approvalRequired: formData.permissions.approvalRequired,
+          ask: formData.permissions.approvalRequired,
           deny: formData.permissions.deny,
         },
       },
@@ -194,7 +162,7 @@ ${formData.mcps.length ? formData.mcps.map((mcp) => `- ${mcp}: 활성 확인 대
   <key>StartCalendarInterval</key>
   <dict>
     <key>Hour</key>
-    <integer>9</integer>
+    <integer>7</integer>
     <key>Minute</key>
     <integer>0</integer>
   </dict>

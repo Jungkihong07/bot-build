@@ -49,6 +49,7 @@ export function useWizard() {
       },
       routeMode: preset.routeMode,
       mcps: [...preset.mcps],
+      channelIds: [],
     })
   }
 
@@ -81,6 +82,10 @@ export function useWizard() {
     setFormData((current) => ({ ...current, mcps }))
   }
 
+  function updateChannelIds(channelIds: string[]) {
+    setFormData((current) => ({ ...current, channelIds }))
+  }
+
   return {
     currentStep,
     formData,
@@ -95,5 +100,6 @@ export function useWizard() {
     updatePermissions,
     setRouteMode,
     updateMcps,
+    updateChannelIds,
   }
 }

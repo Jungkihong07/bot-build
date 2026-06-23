@@ -1,28 +1,224 @@
 @import "tailwindcss";
 
+/* ════════════════════════════════════════════════════════════════════════
+   BOT BUILD — "Build Console"
+   A bot-setup wizard styled as an operator console: a dark command rail,
+   monospace as the product's native voice (mcp__* tool tokens, terminal),
+   and a permission-tier color language (jade = auto / amber = approve /
+   rose = forbid) that doubles as the brand palette.
+   ════════════════════════════════════════════════════════════════════════ */
+
 :root {
-  --background: #fafaf8;
-  --foreground: #1c1917;
+  /* ── Canvas / paper ─────────────────────────────────────────────── */
+  --background:  #edece8;   /* calm warm-neutral canvas */
+  --surface:     #ffffff;
+  --surface-sub: #f4f3ef;
+
+  /* ── Ink — the command rail ─────────────────────────────────────── */
+  --ink:        #14151a;
+  --ink-2:      #1c1e25;
+  --ink-line:   rgba(255, 255, 255, 0.08);
+  --ink-fg:     #eceae4;
+  --ink-fg-2:   #b8bdc2;   /* completed-step label on rail */
+  --ink-muted:  #8d8f97;
+  --ink-faint:  #5a5c64;
+
+  /* ── Foreground ─────────────────────────────────────────────────── */
+  --foreground: #1a1815;
+  --muted:      #6b6862;
+  --subtle:     #9c988f;
+
+  /* ── Brand — jade (auto / safe / active / "go") ─────────────────── */
+  --brand:        #0c8a73;
+  --brand-hover:  #0a7261;
+  --brand-dim:    #def0eb;
+  --brand-text:   #075849;
+  --brand-glow:   rgba(16, 185, 150, 0.45);
+  --brand-light:  #3fd0b3;              /* bright jade on dark rail */
+  --brand-soft:   rgba(12, 138, 115, 0.16);
+  --brand-soft-bd:rgba(12, 138, 115, 0.50);
+
+  /* ── Semantic tiers (permission model = palette) ────────────────── */
+  --warn:        #d97706;
+  --warn-bg:     #fdf3e2;
+  --warn-border: #f0c674;
+  --warn-text:   #885214;
+  --warn-light:  #f0b454;               /* warn on dark rail */
+  --err-bg:      #fdeef0;
+  --err-border:  #f3a9b4;
+  --err-text:    #9b1b34;
+
+  /* ── Borders ────────────────────────────────────────────────────── */
+  --border:        #e4e1da;
+  --border-strong: #cdc9bf;
+
+  /* ── Elevation ──────────────────────────────────────────────────── */
+  --shadow-sm: 0 1px 2px 0 rgb(20 21 26 / .05);
+  --shadow-md: 0 4px 14px -4px rgb(20 21 26 / .12), 0 1px 3px -1px rgb(20 21 26 / .06);
+  --shadow-lg: 0 12px 32px -8px rgb(20 21 26 / .18), 0 4px 10px -4px rgb(20 21 26 / .08);
+
+  /* ── Radii — tight, tool-like ───────────────────────────────────── */
+  --radius-sm: 6px;
+  --radius-md: 9px;
+  --radius-lg: 13px;
+  --radius-full: 9999px;
+
+  /* ── Type ───────────────────────────────────────────────────────── */
+  --font-sans: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo",
+    -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto,
+    "Noto Sans KR", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code",
+    Menlo, Consolas, "Liberation Mono", monospace;
 }
 
-* {
-  box-sizing: border-box;
-}
+/* ─── Reset & base ──────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
 
-html,
-body {
-  min-height: 100%;
-}
+html, body { min-height: 100%; }
 
 body {
   margin: 0;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
-button,
-input,
-textarea {
-  font: inherit;
+button, input, textarea, select { font: inherit; }
+
+/* ─── Typography roles ──────────────────────────────────────────────── */
+.text-mono { font-family: var(--font-mono); }
+
+/* Monospace eyebrow — the console "address line" above each section title */
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;        /* 11px */
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--brand);
 }
+
+/* ─── Focus ring ────────────────────────────────────────────────────── */
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* ─── Scrollbars ────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: var(--radius-full);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+/* ─── Keycap — monospace index marker (keyboard-driven feel) ────────── */
+.keycap {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border-radius: var(--radius-sm);
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+/* ─── Status LED ────────────────────────────────────────────────────── */
+.led {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+.led-on  { background: var(--brand); box-shadow: 0 0 0 3px var(--brand-glow); }
+.led-off { background: var(--warn);  box-shadow: 0 0 0 3px rgb(217 119 6 / .22); }
+
+/* ─── Primary button ────────────────────────────────────────────────── */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.5rem;
+  padding: 0 1.25rem;
+  background: var(--brand);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background 140ms ease, box-shadow 140ms ease, transform 80ms ease;
+  box-shadow: 0 1px 2px rgb(7 88 73 / .25), inset 0 1px 0 rgb(255 255 255 / .12);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--brand-hover);
+  box-shadow: 0 4px 14px -2px rgb(12 138 115 / .40), inset 0 1px 0 rgb(255 255 255 / .12);
+}
+.btn-primary:active:not(:disabled) { transform: translateY(1px); }
+.btn-primary:disabled {
+  background: #d8d4cd;
+  color: #a8a29a;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* ─── Ghost / secondary button ──────────────────────────────────────── */
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.5rem;
+  padding: 0 1.25rem;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 500;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, transform 80ms ease;
+}
+.btn-ghost:hover:not(:disabled) {
+  border-color: #a9a399;
+  background: var(--surface-sub);
+}
+.btn-ghost:active:not(:disabled) { transform: translateY(1px); }
+.btn-ghost:disabled {
+  color: var(--subtle);
+  border-color: var(--border);
+  cursor: not-allowed;
+}
+
+/* ─── Input / textarea ──────────────────────────────────────────────── */
+.field-input {
+  display: block;
+  width: 100%;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.field-input::placeholder {
+  color: var(--subtle);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+.field-input:focus {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgb(12 138 115 / .14);
+}
+
+/* ─── Range slider (jade) ───────────────────────────────────────────── */
+input[type="range"] { accent-color: var(--brand); }

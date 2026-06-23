@@ -32,75 +32,95 @@ function buildPreview(value: PersonaForm): string {
 export function Step2Persona({ value, onChange, onNext, onPrev }: Step2PersonaProps) {
   return (
     <section className="flex h-full flex-col">
-      <div className="mb-5">
-        <p className="text-sm font-medium text-teal-700">2 / 5</p>
-        <h2 className="mt-1 text-2xl font-semibold text-stone-950">페르소나</h2>
+      <div className="mb-6">
+        <p className="eyebrow">2 / 5</p>
+        <h2 className="mt-1 text-2xl font-bold tracking-tight text-stone-950" style={{ letterSpacing: '-0.02em' }}>페르소나</h2>
       </div>
 
-      <div className="grid gap-5 rounded-md border border-stone-200 bg-white p-5">
+      <div
+        className="grid gap-5 rounded-xl p-5"
+        style={{
+          background: 'var(--surface)',
+          border: '1px solid var(--border)',
+          boxShadow: 'var(--shadow-sm)',
+        }}
+      >
+        {/* Signature */}
         <label className="grid gap-2">
-          <span className="text-sm font-medium text-stone-700">
+          <span className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>
             시그니처
-            <span className="ml-2 font-normal text-stone-400">봇이 메시지를 시작할 때 쓰는 호칭</span>
+            <span className="ml-2 font-normal text-sm" style={{ color: 'var(--subtle)' }}>봇이 메시지를 시작할 때 쓰는 호칭</span>
           </span>
           <input
             value={value.signature}
             onChange={(event) => onChange({ signature: event.target.value })}
-            className="h-11 rounded-md border border-stone-300 px-3 text-sm text-stone-950 outline-none placeholder:text-stone-400 focus:border-teal-700"
+            className="field-input h-11 px-3"
             placeholder="예: 대표님,"
           />
         </label>
 
+        {/* Tone */}
         <div className="grid gap-2">
-          <span className="text-sm font-medium text-stone-700">말투</span>
+          <span className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>말투</span>
           <div className="grid gap-2 sm:grid-cols-3">
-            {TONES.map((tone) => (
-              <button
-                key={tone.value}
-                type="button"
-                onClick={() => onChange({ tone: tone.value })}
-                className={[
-                  'grid gap-1 rounded-md border p-3 text-left transition-colors',
-                  value.tone === tone.value
-                    ? 'border-teal-700 bg-teal-50'
-                    : 'border-stone-200 hover:border-stone-400',
-                ].join(' ')}
-              >
-                <span className={`text-sm font-semibold ${value.tone === tone.value ? 'text-teal-800' : 'text-stone-800'}`}>
-                  {tone.label}
-                </span>
-                <span className="text-xs text-stone-500">{tone.description}</span>
-                <span className="mt-1 text-xs italic text-stone-400">{tone.example}</span>
-              </button>
-            ))}
+            {TONES.map((tone) => {
+              const active = value.tone === tone.value
+              return (
+                <button
+                  key={tone.value}
+                  type="button"
+                  onClick={() => onChange({ tone: tone.value })}
+                  className="grid gap-1.5 rounded-xl p-3.5 text-left transition-all duration-150"
+                  style={{
+                    background: active ? 'var(--brand-dim)' : 'var(--surface-sub)',
+                    border: `1.5px solid ${active ? 'rgba(13,122,107,0.4)' : 'transparent'}`,
+                    boxShadow: active ? '0 0 0 1px rgba(13,122,107,0.15)' : 'none',
+                  }}
+                >
+                  <span
+                    className="text-sm font-semibold"
+                    style={{ color: active ? 'var(--brand-text)' : 'var(--foreground)' }}
+                  >
+                    {tone.label}
+                  </span>
+                  <span className="text-xs" style={{ color: 'var(--muted)' }}>{tone.description}</span>
+                  <span className="mt-0.5 text-xs italic" style={{ color: 'var(--subtle)' }}>{tone.example}</span>
+                </button>
+              )
+            })}
           </div>
         </div>
 
+        {/* Language */}
         <div className="grid gap-2">
-          <span className="text-sm font-medium text-stone-700">언어</span>
+          <span className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>언어</span>
           <div className="flex flex-wrap gap-2">
-            {LANGUAGES.map((language) => (
-              <button
-                key={language.value}
-                type="button"
-                onClick={() => onChange({ language: language.value })}
-                className={[
-                  'h-10 rounded-md border px-4 text-sm font-medium transition-colors',
-                  value.language === language.value
-                    ? 'border-teal-700 bg-teal-700 text-white'
-                    : 'border-stone-300 text-stone-700 hover:border-stone-400',
-                ].join(' ')}
-              >
-                {language.label}
-              </button>
-            ))}
+            {LANGUAGES.map((language) => {
+              const active = value.language === language.value
+              return (
+                <button
+                  key={language.value}
+                  type="button"
+                  onClick={() => onChange({ language: language.value })}
+                  className="h-9 rounded-full px-4 text-sm font-medium transition-all duration-150"
+                  style={
+                    active
+                      ? { background: 'var(--brand)', color: '#fff', border: '1.5px solid var(--brand)', boxShadow: '0 1px 4px rgba(13,122,107,0.25)' }
+                      : { background: 'var(--surface-sub)', color: 'var(--muted)', border: '1.5px solid var(--border-strong)' }
+                  }
+                >
+                  {language.label}
+                </button>
+              )
+            })}
           </div>
         </div>
 
+        {/* Max lines slider */}
         <div className="grid gap-2">
-          <span className="text-sm font-medium text-stone-700">
+          <span className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>
             응답 길이
-            <span className="ml-2 font-normal text-stone-400">최대 {value.maxLines}줄</span>
+            <span className="ml-2 font-normal" style={{ color: 'var(--subtle)' }}>최대 {value.maxLines}줄</span>
           </span>
           <input
             type="range"
@@ -108,27 +128,38 @@ export function Step2Persona({ value, onChange, onNext, onPrev }: Step2PersonaPr
             max={15}
             value={value.maxLines}
             onChange={(event) => onChange({ maxLines: Number(event.target.value) })}
-            className="accent-teal-700"
+            className="w-full accent-teal-700"
           />
-          <div className="flex justify-between text-xs text-stone-400">
+          <div className="flex justify-between text-xs" style={{ color: 'var(--subtle)' }}>
             <span>3줄 (간결)</span>
             <span>15줄 (상세)</span>
           </div>
         </div>
 
-        <div className="rounded-md border border-teal-200 bg-teal-50 px-4 py-3">
-          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-teal-600">미리보기</p>
-          <p className="text-sm text-stone-700">{buildPreview(value)}</p>
+        {/* Preview */}
+        <div
+          className="rounded-xl px-4 py-3.5"
+          style={{
+            background: 'var(--brand-dim)',
+            border: '1px solid rgba(13,122,107,0.2)',
+          }}
+        >
+          <p
+            className="mb-1.5 text-xs font-bold uppercase tracking-widest"
+            style={{ color: 'var(--brand)' }}
+          >
+            미리보기
+          </p>
+          <p className="text-sm leading-6" style={{ color: 'var(--foreground)' }}>{buildPreview(value)}</p>
         </div>
       </div>
 
-      <div className="mt-auto flex justify-between border-t border-stone-200 pt-4">
-        <button type="button" onClick={onPrev} className="h-10 rounded-md border border-stone-300 px-5 text-sm font-semibold text-stone-700">
-          이전
-        </button>
-        <button type="button" onClick={onNext} className="h-10 rounded-md bg-teal-700 px-5 text-sm font-semibold text-white">
-          다음
-        </button>
+      <div
+        className="mt-auto flex justify-between border-t pt-5"
+        style={{ borderColor: 'var(--border)' }}
+      >
+        <button type="button" onClick={onPrev} className="btn-ghost">이전</button>
+        <button type="button" onClick={onNext} className="btn-primary">다음</button>
       </div>
     </section>
   )
