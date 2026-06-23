@@ -16,6 +16,13 @@ export interface TasksForm {
   daily: string
   weekly: string
   instant: string
+  // Schedule controls. Optional for backward compatibility; when omitted the
+  // schedulers fall back to the historical defaults (daily 07:00, weekly Monday
+  // 07:00, instant hourly). See lib/schedule.ts.
+  dailyTime?: string // "HH:MM"
+  weeklyDay?: number // 0=Sun ... 6=Sat
+  weeklyTime?: string // "HH:MM"
+  instantIntervalMinutes?: number
 }
 
 export interface PermissionsForm {
@@ -93,6 +100,10 @@ export const defaultWizardFormData: WizardFormData = {
     daily: '',
     weekly: '',
     instant: '',
+    dailyTime: '07:00',
+    weeklyDay: 1,
+    weeklyTime: '07:00',
+    instantIntervalMinutes: 60,
   },
   permissions: {
     allow: [],

@@ -10,6 +10,13 @@ import { installCron, type InstallCronDeps } from './cron'
 import { installOperationsDoc, type InstallOperationsDeps } from './operations'
 import { installAccessPolicy, type InstallAccessDeps } from './access'
 import type { McpConnectionStatus } from './mcpStatus'
+import {
+  parseHHMM,
+  normalizeWeekday,
+  formatTime,
+  describeInstantInterval,
+  WEEKDAY_LABELS,
+} from './schedule'
 
 export interface VerifyDeps {
   inspectMcp?: (ids: string[]) => McpConnectionStatus[]
@@ -52,6 +59,16 @@ function stripGeneratedSection(content: string): string {
   return `${content.slice(0, start).trimEnd()}\n${content.slice(end + GENERATED_END.length).trimStart()}`.trimEnd()
 }
 
+function dailyWhen(formData: WizardFormData): string {
+  const { hour, minute } = parseHHMM(formData.tasks.dailyTime, { hour: 7, minute: 0 })
+  return `매일 ${formatTime(hour, minute)}`
+}
+
+function weeklyWhen(formData: WizardFormData): string {
+  const { hour, minute } = parseHHMM(formData.tasks.weeklyTime, { hour: 7, minute: 0 })
+  return `매주 ${WEEKDAY_LABELS[normalizeWeekday(formData.tasks.weeklyDay)]} ${formatTime(hour, minute)}`
+}
+
 function renderGeneratedInstructions(formData: WizardFormData): string {
   const routeLabel = formData.routeMode === 'channels' ? '채널 분리' : 'DM 통합'
 
@@ -68,11 +85,11 @@ function renderGeneratedInstructions(formData: WizardFormData): string {
 
 ## 업무
 
-| 구분 | 작업 |
-|---|---|
-| 매일 | ${formData.tasks.daily || '(미입력)'} |
-| 매주 | ${formData.tasks.weekly || '(미입력)'} |
-| 즉시 알림 | ${formData.tasks.instant || '(미입력)'} |
+| 구분 | 일정 | 작업 |
+|---|---|---|
+| 매일 | ${formData.tasks.daily ? dailyWhen(formData) : '-'} | ${formData.tasks.daily || '(미입력)'} |
+| 매주 | ${formData.tasks.weekly ? weeklyWhen(formData) : '-'} | ${formData.tasks.weekly || '(미입력)'} |
+| 즉시 알림 | ${formData.tasks.instant ? describeInstantInterval(formData.tasks.instantIntervalMinutes) + ' 폴링' : '-'} | ${formData.tasks.instant || '(미입력)'} |
 
 ## 권한 정책
 

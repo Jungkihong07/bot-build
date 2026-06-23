@@ -3,8 +3,17 @@
 import { useEffect } from 'react'
 import type { TasksForm } from '../../lib/types'
 import { recommendMcpsFromTasks } from '../../lib/mcpRecommend'
+import { WEEKDAY_LABELS } from '../../lib/schedule'
 import { McpConnect } from '../McpConnect'
 import type { McpConnectionStatus } from '../../lib/mcpStatus'
+
+const INSTANT_INTERVAL_OPTIONS: Array<{ minutes: number; label: string }> = [
+  { minutes: 15, label: '15분마다' },
+  { minutes: 30, label: '30분마다' },
+  { minutes: 60, label: '1시간마다' },
+  { minutes: 120, label: '2시간마다' },
+  { minutes: 360, label: '6시간마다' },
+]
 
 interface Step3TasksProps {
   value: TasksForm
@@ -61,18 +70,73 @@ export function Step3Tasks({ value, mcps, onChange, onMcpsChange, onStatusChange
         }}
       >
         {FIELDS.map((field) => (
-          <label key={field.key} className="grid gap-1.5">
-            <span className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>{field.label}</span>
-            <span className="text-xs" style={{ color: 'var(--subtle)' }}>{field.hint}</span>
-            <textarea
-              rows={2}
-              aria-label={field.label}
-              value={value[field.key]}
-              placeholder={field.placeholder}
-              onChange={(event) => onChange({ [field.key]: event.target.value })}
-              className="field-input mt-0.5 resize-none px-3 py-2.5 leading-6"
-            />
-          </label>
+          <div key={field.key} className="grid gap-1.5">
+            <label className="grid gap-1.5">
+              <span className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>{field.label}</span>
+              <span className="text-xs" style={{ color: 'var(--subtle)' }}>{field.hint}</span>
+              <textarea
+                rows={2}
+                aria-label={field.label}
+                value={value[field.key] as string}
+                placeholder={field.placeholder}
+                onChange={(event) => onChange({ [field.key]: event.target.value })}
+                className="field-input mt-0.5 resize-none px-3 py-2.5 leading-6"
+              />
+            </label>
+
+            {field.key === 'daily' && (
+              <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--subtle)' }}>
+                <span>실행 시각</span>
+                <input
+                  type="time"
+                  aria-label="매일 실행 시각"
+                  value={value.dailyTime ?? '07:00'}
+                  onChange={(event) => onChange({ dailyTime: event.target.value })}
+                  className="field-input px-2 py-1"
+                />
+              </div>
+            )}
+
+            {field.key === 'weekly' && (
+              <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--subtle)' }}>
+                <span>실행 요일·시각</span>
+                <select
+                  aria-label="매주 실행 요일"
+                  value={value.weeklyDay ?? 1}
+                  onChange={(event) => onChange({ weeklyDay: Number(event.target.value) })}
+                  className="field-input px-2 py-1"
+                >
+                  {Object.entries(WEEKDAY_LABELS).map(([day, label]) => (
+                    <option key={day} value={day}>{label}</option>
+                  ))}
+                </select>
+                <input
+                  type="time"
+                  aria-label="매주 실행 시각"
+                  value={value.weeklyTime ?? '07:00'}
+                  onChange={(event) => onChange({ weeklyTime: event.target.value })}
+                  className="field-input px-2 py-1"
+                />
+              </div>
+            )}
+
+            {field.key === 'instant' && (
+              <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--subtle)' }}>
+                <span>확인 주기</span>
+                <select
+                  aria-label="즉시 알림 확인 주기"
+                  value={value.instantIntervalMinutes ?? 60}
+                  onChange={(event) => onChange({ instantIntervalMinutes: Number(event.target.value) })}
+                  className="field-input px-2 py-1"
+                >
+                  {INSTANT_INTERVAL_OPTIONS.map((opt) => (
+                    <option key={opt.minutes} value={opt.minutes}>{opt.label}</option>
+                  ))}
+                </select>
+                <span className="opacity-70">cron 폴링이라 &quot;즉시&quot;는 이 주기로 확인합니다</span>
+              </div>
+            )}
+          </div>
         ))}
 
         {/* Auto-detected MCP section */}

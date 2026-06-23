@@ -2,6 +2,13 @@ import { mkdirSync, writeFileSync } from 'fs'
 import { homedir } from 'os'
 import { dirname, join } from 'path'
 import type { WizardFormData } from './types'
+import {
+  parseHHMM,
+  normalizeWeekday,
+  formatTime,
+  describeInstantInterval,
+  WEEKDAY_LABELS,
+} from './schedule'
 
 export interface InstallOperationsDeps {
   homeDir?: string
@@ -11,6 +18,24 @@ export interface InstallOperationsDeps {
 
 function list(items: string[]): string {
   return items.length ? items.join(', ') : '없음'
+}
+
+// Human-readable schedule rows for tasks that are actually registered.
+function scheduleRows(formData: WizardFormData): string {
+  const rows: string[] = []
+  if (formData.tasks.daily) {
+    const { hour, minute } = parseHHMM(formData.tasks.dailyTime, { hour: 7, minute: 0 })
+    rows.push(`| 매일 | 매일 ${formatTime(hour, minute)} | launchd |`)
+  }
+  if (formData.tasks.weekly) {
+    const { hour, minute } = parseHHMM(formData.tasks.weeklyTime, { hour: 7, minute: 0 })
+    const day = WEEKDAY_LABELS[normalizeWeekday(formData.tasks.weeklyDay)]
+    rows.push(`| 매주 | 매주 ${day} ${formatTime(hour, minute)} | launchd |`)
+  }
+  if (formData.tasks.instant) {
+    rows.push(`| 즉시 알림 | ${describeInstantInterval(formData.tasks.instantIntervalMinutes)} 폴링 | cron |`)
+  }
+  return rows.length ? rows.join('\n') : '| - | 등록된 자동 스케줄 없음 | - |'
 }
 
 // Pure: builds the operations manual markdown.
@@ -26,6 +51,12 @@ export function renderOperationsDoc(formData: WizardFormData, date?: string): st
 | 오늘 브리핑해줘 | ${formData.tasks.daily || '매일 업무 브리핑'} |
 | 지난주 정리해줘 | ${formData.tasks.weekly || '주간 업무 요약'} |
 | 지금 급한 것 있어? | ${formData.tasks.instant || '즉시 알림 조건 확인'} |
+
+## 자동 스케줄
+
+| 구분 | 실행 시점 | 등록 방식 |
+|---|---|---|
+${scheduleRows(formData)}
 
 ## 권한 경계
 

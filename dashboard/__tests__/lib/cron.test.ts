@@ -41,6 +41,29 @@ describe('buildCronLine', () => {
     expect(line).toContain('0 * * * *')
     expect(line).toContain(CRON_MARKER)
   })
+
+  it('derives the cron schedule from instantIntervalMinutes when no schedule dep is given', () => {
+    const every15 = buildCronLine('/dir', {
+      ...defaultWizardFormData,
+      tasks: { daily: '', weekly: '', instant: '알림', instantIntervalMinutes: 15 },
+    })
+    expect(every15).toContain('*/15 * * * *')
+
+    const every2h = buildCronLine('/dir', {
+      ...defaultWizardFormData,
+      tasks: { daily: '', weekly: '', instant: '알림', instantIntervalMinutes: 120 },
+    })
+    expect(every2h).toContain('0 */2 * * *')
+  })
+
+  it('lets an explicit schedule dep override instantIntervalMinutes', () => {
+    const line = buildCronLine('/dir', {
+      ...defaultWizardFormData,
+      tasks: { daily: '', weekly: '', instant: '알림', instantIntervalMinutes: 15 },
+    }, { schedule: '0 * * * *' })
+    expect(line).toContain('0 * * * *')
+    expect(line).not.toContain('*/15')
+  })
 })
 
 describe('installCron', () => {
