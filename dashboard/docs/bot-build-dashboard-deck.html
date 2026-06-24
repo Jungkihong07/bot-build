@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bot Build Dashboard — 나만의 비서 봇, 5분이면 출근</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+<style>
+/* ════════════════════════════════════════════════════════════════
+   BOT BUILD — Deck "Build Console"
+   The deck IS the product: operator console, monospace voice,
+   permission-tier palette (jade=auto / amber=approve / rose=forbid),
+   a command rail whose 5 LEDs mirror the wizard's 5 steps.
+   ════════════════════════════════════════════════════════════════ */
+:root{
+  --ink:#14151a; --ink-2:#1c1e25; --ink-3:#24262f;
+  --line:rgba(255,255,255,.09); --line-2:rgba(255,255,255,.16);
+  --fg:#eceae4; --fg-2:#b8bdc2; --muted:#8d8f97; --faint:#5a5c64;
+  --jade:#3fd0b3; --jade-deep:#0c8a73; --jade-glow:rgba(63,208,179,.45);
+  --jade-dim:rgba(63,208,179,.13);
+  --amber:#f0b454; --amber-dim:rgba(240,180,84,.14);
+  --rose:#f3a9b4; --rose-deep:#e05a72; --rose-dim:rgba(224,90,114,.14);
+  --paper:#edece8;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono","Cascadia Code","Cascadia Mono",Consolas,Menlo,monospace;
+  --sans:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Segoe UI",system-ui,sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--ink); color:var(--fg);
+  font-family:var(--sans); overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ── Deck stage ─────────────────────────────────────────── */
+.deck{position:fixed; inset:0;}
+.slide{
+  position:absolute; inset:0;
+  display:flex; opacity:0; visibility:hidden;
+  pointer-events:none;
+  transition:opacity .5s ease;
+}
+.slide.active{opacity:1; visibility:visible; pointer-events:auto;}
+.slide.active .rise{animation:rise .65s cubic-bezier(.2,.7,.2,1) both;}
+.slide.active .rise:nth-child(2){animation-delay:.06s}
+.slide.active .rise:nth-child(3){animation-delay:.12s}
+.slide.active .rise:nth-child(4){animation-delay:.18s}
+.slide.active .rise:nth-child(5){animation-delay:.24s}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+/* ── Command rail (the signature) ──────────────────────────
+   Mirrors the dashboard Sidebar: dark rail, 5 steps, status LEDs.
+   The deck's progress lights the matching wizard step. */
+.rail{
+  width:248px; flex:0 0 248px; background:var(--ink-2);
+  border-right:1px solid var(--line);
+  padding:38px 26px; display:flex; flex-direction:column; gap:26px;
+}
+.rail-brand{display:flex; align-items:center; gap:11px}
+.rail-logo{
+  width:34px;height:34px;border-radius:9px;
+  background:linear-gradient(150deg,var(--jade),var(--jade-deep));
+  display:grid;place-items:center;font-family:var(--mono);
+  font-weight:700;color:#04201a;font-size:17px;
+  box-shadow:0 0 0 1px rgba(255,255,255,.08),0 6px 18px -6px var(--jade-glow);
+}
+.rail-brand b{font-size:14px;font-weight:700;letter-spacing:-.01em;display:block;line-height:1.2}
+.rail-brand span{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.06em}
+.rail-eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint)}
+.steps{display:flex;flex-direction:column;gap:3px}
+.step{
+  display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:9px;
+  transition:background .3s,color .3s;color:var(--muted);
+}
+.step .num{
+  font-family:var(--mono);font-size:11px;font-weight:600;
+  width:24px;height:24px;border-radius:6px;display:grid;place-items:center;
+  background:var(--ink-3);color:var(--muted);border:1px solid var(--line);
+  transition:all .3s;flex:0 0 auto;
+}
+.step .lbl{font-size:13px;font-weight:500}
+.step.done{color:var(--fg-2)}
+.step.done .num{background:var(--jade-dim);color:var(--jade);border-color:transparent}
+.step.on{background:var(--jade-dim);color:var(--fg)}
+.step.on .num{background:var(--jade);color:#04201a;border-color:transparent;box-shadow:0 0 0 4px var(--jade-glow)}
+.step.on .lbl{font-weight:700}
+.rail-foot{margin-top:auto;display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.led{width:7px;height:7px;border-radius:99px;background:var(--jade);box-shadow:0 0 0 3px var(--jade-glow);animation:pulse 2.4s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* ── Content area ─────────────────────────────────────────── */
+.stage{
+  flex:1; min-width:0; padding:64px 76px;
+  display:flex; flex-direction:column; justify-content:center;
+  position:relative; overflow:hidden;
+}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--jade);font-weight:600}
+h1{font-size:clamp(40px,5.4vw,76px);font-weight:800;letter-spacing:-.035em;line-height:1.04}
+h2{font-size:clamp(30px,3.6vw,46px);font-weight:800;letter-spacing:-.03em;line-height:1.08}
+.lead{font-size:19px;line-height:1.62;color:var(--fg-2);max-width:54ch}
+.dim{color:var(--muted)}
+.jade{color:var(--jade)}
+.amber{color:var(--amber)}
+.rose{color:var(--rose)}
+.mono{font-family:var(--mono)}
+
+/* token chip */
+.tok{font-family:var(--mono);font-size:13px;padding:4px 9px;border-radius:6px;background:var(--ink-3);border:1px solid var(--line);color:var(--fg-2);white-space:nowrap;display:inline-block}
+
+/* ── Title slide ──────────────────────────────────────────── */
+.cover{flex-direction:column;justify-content:center;padding:0 90px;position:relative}
+.cover::before{
+  content:"";position:absolute;inset:0;z-index:0;
+  background:
+    radial-gradient(680px 460px at 78% 18%,rgba(63,208,179,.16),transparent 60%),
+    radial-gradient(560px 400px at 12% 92%,rgba(240,180,84,.07),transparent 60%);
+}
+.cover>*{position:relative;z-index:1}
+.cover-grid{
+  position:absolute;inset:0;z-index:0;opacity:.5;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:54px 54px;
+  -webkit-mask-image:radial-gradient(ellipse 80% 70% at 60% 40%,#000,transparent 75%);
+          mask-image:radial-gradient(ellipse 80% 70% at 60% 40%,#000,transparent 75%);
+}
+.boot{font-family:var(--mono);font-size:13px;color:var(--jade);letter-spacing:.04em;margin-bottom:30px}
+.boot .cursor{display:inline-block;width:9px;height:17px;background:var(--jade);margin-left:3px;vertical-align:-2px;animation:blink 1.05s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.cover h1{margin:0 0 24px}
+.cover .sub{font-size:22px;color:var(--fg-2);max-width:46ch;line-height:1.55}
+.cover .meta{margin-top:48px;display:flex;gap:14px;flex-wrap:wrap}
+.pill{font-family:var(--mono);font-size:12.5px;padding:8px 15px;border-radius:99px;border:1px solid var(--line-2);color:var(--fg-2);display:inline-flex;align-items:center;gap:8px}
+.pill b{color:var(--jade);font-weight:700}
+
+/* ── Generic layout helpers ───────────────────────────────── */
+.head{margin-bottom:34px}
+.head .eyebrow{margin-bottom:14px;display:block}
+.head h2{max-width:22ch}
+.head .sub{margin-top:14px;font-size:17px;color:var(--muted);max-width:60ch;line-height:1.55}
+
+.cols{display:grid;gap:22px}
+.c2{grid-template-columns:1fr 1fr}
+.c3{grid-template-columns:repeat(3,1fr)}
+
+.card{
+  background:var(--ink-2);border:1px solid var(--line);border-radius:14px;padding:24px;
+}
+.card h3{font-size:17px;font-weight:700;letter-spacing:-.01em;margin-bottom:8px;display:flex;align-items:center;gap:9px}
+.card p{font-size:14.5px;color:var(--muted);line-height:1.58}
+.card .ico{font-size:20px;line-height:1}
+
+/* ── Problem slide — the manual mess ──────────────────────── */
+.files{display:flex;flex-direction:column;gap:11px;max-width:560px}
+.file{
+  display:flex;align-items:center;gap:14px;padding:15px 18px;border-radius:11px;
+  background:var(--ink-2);border:1px solid var(--line);
+}
+.file .fn{font-family:var(--mono);font-size:14px;color:var(--fg-2);font-weight:500}
+.file .fd{font-size:13px;color:var(--faint);margin-left:auto;text-align:right}
+.file .warn{color:var(--amber);font-family:var(--mono);font-size:12px}
+
+/* ── Step map (overview) ──────────────────────────────────── */
+.map{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:8px}
+.mapcard{
+  background:var(--ink-2);border:1px solid var(--line);border-radius:13px;padding:20px 16px;
+  position:relative;
+}
+.mapcard .mn{font-family:var(--mono);font-size:12px;color:var(--jade);font-weight:700;letter-spacing:.08em}
+.mapcard h4{font-size:16px;font-weight:700;margin:11px 0 7px;letter-spacing:-.01em}
+.mapcard p{font-size:12.5px;color:var(--muted);line-height:1.5}
+.mapcard .bar{height:3px;border-radius:99px;background:linear-gradient(90deg,var(--jade),transparent);margin-bottom:16px;width:46px}
+
+/* ── Mini UI mockups ──────────────────────────────────────── */
+.mock{
+  background:var(--paper);border-radius:14px;padding:22px;color:#1a1815;
+  box-shadow:0 24px 60px -20px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.04);
+}
+.mock-eye{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--jade-deep);font-weight:700}
+.mock h3{color:#1a1815;font-size:20px;font-weight:800;letter-spacing:-.02em;margin:6px 0 16px}
+.preset{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pcard{border:1.5px solid #e4e1da;border-radius:11px;padding:13px 14px;background:#fff}
+.pcard.sel{border-color:var(--jade-deep);background:var(--jade-deep);color:#fff;box-shadow:0 8px 20px -6px rgba(12,138,115,.5)}
+.pcard .pt{font-size:14px;font-weight:700;display:flex;align-items:center;gap:7px}
+.pcard .ps{font-size:11.5px;margin-top:6px;line-height:1.45;color:#6b6862}
+.pcard.sel .ps{color:rgba(255,255,255,.85)}
+.pcard .pm{font-family:var(--mono);font-size:10px;margin-top:9px;color:#9c988f}
+.pcard.sel .pm{color:rgba(255,255,255,.55)}
+
+/* tone chips (step2 mock) */
+.tones{display:flex;flex-direction:column;gap:9px}
+.tone{border:1.5px solid #e4e1da;border-radius:10px;padding:12px 14px;background:#f4f3ef}
+.tone.sel{border-color:rgba(12,138,115,.45);background:var(--paper);box-shadow:0 0 0 1px rgba(12,138,115,.15)}
+.tone .tl{font-size:13px;font-weight:700;color:#1a1815}
+.tone.sel .tl{color:var(--jade-deep)}
+.tone .te{font-size:12px;font-style:italic;color:#9c988f;margin-top:4px}
+.preview-strip{margin-top:16px;background:#def0eb;border:1px solid rgba(12,138,115,.2);border-radius:10px;padding:12px 14px}
+.preview-strip .pl{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--jade-deep);font-weight:700}
+.preview-strip .pv{font-size:13px;color:#1a1815;margin-top:5px;line-height:1.5}
+
+/* step3 chips */
+.taskbox{background:#fff;border:1.5px solid #cdc9bf;border-radius:10px;padding:13px 15px;font-size:13.5px;color:#1a1815;line-height:1.5;min-height:62px}
+.taskbox .tcur{display:inline-block;width:2px;height:15px;background:var(--jade-deep);vertical-align:-3px;animation:blink 1s steps(1) infinite}
+.detect{margin-top:16px;background:#f4f3ef;border:1px solid #e4e1da;border-radius:11px;padding:14px}
+.detect .dl{font-size:12.5px;font-weight:700;color:#1a1815}
+.detect .ds{font-size:11px;color:#9c988f;margin-top:2px}
+.mcps{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.mcp{font-family:var(--mono);font-size:12px;font-weight:600;padding:6px 12px;border-radius:99px;background:var(--jade-deep);color:#fff;opacity:0;transform:scale(.8)}
+.slide.active .mcp.show{animation:pop .4s cubic-bezier(.2,1.4,.4,1) forwards}
+.mcp.d1{animation-delay:1.0s} .mcp.d2{animation-delay:1.35s} .mcp.d3{animation-delay:1.7s}
+@keyframes pop{to{opacity:1;transform:scale(1)}}
+
+/* permission triad */
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:6px}
+.tier{border-radius:14px;padding:22px 20px;border:1px solid var(--line);background:var(--ink-2);position:relative;overflow:hidden}
+.tier::before{content:"";position:absolute;top:0;left:0;right:0;height:3px}
+.tier.a::before{background:var(--jade)} .tier.b::before{background:var(--amber)} .tier.c::before{background:var(--rose-deep)}
+.tier .tlabel{font-size:18px;font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;gap:9px}
+.tier.a .tlabel{color:var(--jade)} .tier.b .tlabel{color:var(--amber)} .tier.c .tlabel{color:var(--rose)}
+.tier .tdesc{font-size:13.5px;color:var(--muted);margin:9px 0 16px;line-height:1.5;min-height:42px}
+.tier .ttok{display:flex;flex-direction:column;gap:7px}
+.tier .ttok .tok{font-size:11.5px}
+.tdot{width:9px;height:9px;border-radius:99px}
+.tier.a .tdot{background:var(--jade);box-shadow:0 0 0 4px var(--jade-glow)}
+.tier.b .tdot{background:var(--amber);box-shadow:0 0 0 4px var(--amber-dim)}
+.tier.c .tdot{background:var(--rose-deep);box-shadow:0 0 0 4px var(--rose-dim)}
+
+/* terminal (step5) */
+.term{background:#0f1117;border:1px solid #2a2d36;border-radius:13px;overflow:hidden;box-shadow:0 24px 60px -20px rgba(0,0,0,.6)}
+.term-bar{display:flex;align-items:center;gap:7px;padding:11px 15px;background:#181b24;border-bottom:1px solid #2a2d36}
+.term-bar i{width:11px;height:11px;border-radius:99px;display:block}
+.term-bar .t1{background:#ff5f57}.term-bar .t2{background:#febc2e}.term-bar .t3{background:#28c840}
+.term-bar span{margin-left:8px;font-family:var(--mono);font-size:11px;color:#4b5063}
+.term-body{padding:16px 18px;font-family:var(--mono);font-size:12.5px;line-height:1.85;color:#c9d1d9;min-height:230px}
+.term-body .ok{color:var(--jade)}
+.term-body .step-l{opacity:0}
+.slide.active .term-body .step-l{animation:typeline .35s ease forwards}
+.term-body .step-l:nth-child(1){animation-delay:.3s}
+.term-body .step-l:nth-child(2){animation-delay:.55s}
+.term-body .step-l:nth-child(3){animation-delay:.8s}
+.term-body .step-l:nth-child(4){animation-delay:1.05s}
+.term-body .step-l:nth-child(5){animation-delay:1.3s}
+.term-body .step-l:nth-child(6){animation-delay:1.6s}
+.term-body .step-l:nth-child(7){animation-delay:1.9s}
+@keyframes typeline{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+.deploy-btns{display:flex;gap:11px;margin-top:18px}
+.dbtn{flex:1;border-radius:11px;padding:15px 16px;border:1px solid var(--line);background:var(--ink-2)}
+.dbtn .dn{font-size:15px;font-weight:700}
+.dbtn .dd{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.45}
+.dbtn.primary{background:var(--jade-dim);border-color:var(--jade-deep)}
+.dbtn.primary .dn{color:var(--jade)}
+
+/* pipeline (behind the scenes) */
+.pipe{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 26px;margin-top:4px}
+.prow{display:flex;align-items:center;gap:13px;padding:11px 4px;border-bottom:1px solid var(--line)}
+.prow .pi{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--jade);width:30px;flex:0 0 auto}
+.prow .pf{font-family:var(--mono);font-size:13px;color:var(--fg-2)}
+.prow .px{font-size:12.5px;color:var(--muted);margin-left:auto;text-align:right}
+
+/* preflight checks */
+.checks{display:flex;flex-direction:column;gap:12px}
+.check{display:flex;align-items:center;gap:14px;padding:15px 18px;border-radius:11px;background:var(--ink-2);border:1px solid var(--line)}
+.check .ck{width:24px;height:24px;border-radius:99px;background:var(--jade);display:grid;place-items:center;color:#04201a;flex:0 0 auto;font-size:13px;font-weight:800}
+.check .cn{font-size:15px;font-weight:600}
+.check .cx{font-family:var(--mono);font-size:12px;color:var(--faint);margin-left:auto}
+
+/* closing */
+.close-stage{flex-direction:column;justify-content:center;padding:0 90px;position:relative}
+.close-stage::before{content:"";position:absolute;inset:0;background:radial-gradient(720px 480px at 50% 30%,rgba(63,208,179,.16),transparent 62%)}
+.close-stage>*{position:relative;z-index:1}
+.close-stage h1{margin:18px 0 22px;max-width:18ch}
+.run{display:inline-flex;align-self:flex-start;align-items:center;gap:14px;font-family:var(--mono);font-size:16px;background:var(--ink-2);border:1px solid var(--line-2);padding:16px 22px;border-radius:12px;margin-top:14px}
+.run .prompt{color:var(--jade)}
+.run .cmd{color:var(--fg)}
+
+/* ── Footer / progress ────────────────────────────────────── */
+.hud{position:fixed;bottom:24px;right:32px;z-index:50;display:flex;align-items:center;gap:18px;font-family:var(--mono);font-size:12px;color:var(--faint)}
+.dots{display:flex;gap:7px}
+.dot{width:7px;height:7px;border-radius:99px;background:var(--line-2);cursor:pointer;transition:all .25s;border:none;padding:0}
+.dot.on{background:var(--jade);width:22px;box-shadow:0 0 0 3px var(--jade-glow)}
+.counter b{color:var(--fg-2)}
+.hint{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);z-index:50;font-family:var(--mono);font-size:11px;color:var(--faint);display:flex;gap:7px;align-items:center}
+.kbd{border:1px solid var(--line-2);border-radius:5px;padding:2px 7px;color:var(--muted);font-size:10.5px}
+
+@media (max-width:1100px){
+  .rail{display:none}
+  .stage{padding:54px 44px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:opacity .2s!important}
+}
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <!-- 00 ── COVER ─────────────────────────────────────────── -->
+  <section class="slide cover" data-step="0">
+    <div class="cover-grid"></div>
+    <div class="boot rise">$ claude --build-bot<span class="cursor"></span></div>
+    <p class="eyebrow rise" style="margin-bottom:18px">Bot Build Dashboard</p>
+    <h1 class="rise">나만의 비서 봇,<br><span class="jade">5분이면 출근</span>합니다.</h1>
+    <p class="sub rise">손으로 설정 파일 6개를 만지던 일을, 한 화면의 5단계 위저드로. 메일·일정·노션을 챙기는 Discord 비서가 곧장 가동됩니다.</p>
+    <div class="meta rise">
+      <span class="pill"><b>5</b> STEPS</span>
+      <span class="pill"><b>6</b> PRESETS</span>
+      <span class="pill">권한 <b>3</b>단계 안전모델</span>
+      <span class="pill">Discord DM 라우팅</span>
+    </div>
+  </section>
+
+  <!-- 01 ── PROBLEM ───────────────────────────────────────── -->
+  <section class="slide" data-step="0">
+    <aside class="rail" data-railskip></aside>
+    <div class="stage">
+      <div class="head">
+        <span class="eyebrow rise">The problem</span>
+        <h2 class="rise">봇 하나 만들려면,<br>건드릴 파일이 너무 많았습니다.</h2>
+        <p class="sub rise">페르소나, 스케줄, 권한, 인증… 흩어진 설정 파일을 손으로 맞춰야 했죠. 하나만 틀려도 봇은 조용히 멈춥니다.</p>
+      </div>
+      <div class="files rise">
+        <div class="file"><span class="fn">CLAUDE.md</span><span class="fd">페르소나·업무 지침을 직접 작성</span></div>
+        <div class="file"><span class="fn">.claude/settings.json</span><span class="fd">툴 권한 패턴 수기 입력 <span class="warn">⚠ 오타 주의</span></span></div>
+        <div class="file"><span class="fn">LaunchAgents/*.plist</span><span class="fd">매일·매주 스케줄 등록</span></div>
+        <div class="file"><span class="fn">crontab</span><span class="fd">즉시 알림 폴링 주기</span></div>
+        <div class="file"><span class="fn">discord/access.json</span><span class="fd">누가 봇에게 말 걸 수 있는지</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 ── SOLUTION ──────────────────────────────────────── -->
+  <section class="slide" data-step="0">
+    <aside class="rail" data-railskip></aside>
+    <div class="stage">
+      <div class="head">
+        <span class="eyebrow rise">The idea</span>
+        <h2 class="rise">질문에 답하면, 봇이 만들어집니다.</h2>
+      </div>
+      <div class="cols c3">
+        <div class="card rise"><h3><span class="ico">🗂️</span> 고르고</h3><p>프리셋을 고르고 페르소나·업무를 말로 적으면 됩니다. 설정 파일 문법은 몰라도 됩니다.</p></div>
+        <div class="card rise"><h3><span class="ico">🪄</span> 채워지고</h3><p>업무 문장을 읽고 필요한 MCP와 권한을 자동으로 추천해 빈칸을 채웁니다.</p></div>
+        <div class="card rise"><h3><span class="ico">🚀</span> 가동되고</h3><p>한 번 검증한 뒤 배포하면, 봇이 Discord DM으로 첫 인사를 보냅니다.</p></div>
+      </div>
+      <p class="lead rise" style="margin-top:30px">대시보드는 <span class="jade">bot-build 스킬의 Q1–Q4 흐름</span>을 웹 위저드로 옮긴 것 — 같은 결과물을, 클릭으로.</p>
+    </div>
+  </section>
+
+  <!-- 03 ── OVERVIEW MAP ──────────────────────────────────── -->
+  <section class="slide" data-step="0">
+    <aside class="rail" data-railskip></aside>
+    <div class="stage">
+      <div class="head">
+        <span class="eyebrow rise">한눈에</span>
+        <h2 class="rise">왼쪽 레일을 따라, 5단계.</h2>
+        <p class="sub rise">각 단계는 다음 단계의 빈칸을 채웁니다. 프리셋이 페르소나를, 업무가 MCP를, MCP가 권한을 끌어옵니다.</p>
+      </div>
+      <div class="map rise">
+        <div class="mapcard"><div class="bar"></div><div class="mn">STEP 01</div><h4>프리셋</h4><p>봇의 성격을 고릅니다. 6종 + 직접 설계.</p></div>
+        <div class="mapcard"><div class="bar"></div><div class="mn">STEP 02</div><h4>페르소나</h4><p>호칭·말투·언어·응답 길이.</p></div>
+        <div class="mapcard"><div class="bar"></div><div class="mn">STEP 03</div><h4>업무</h4><p>매일·매주·즉시 알림 → MCP 자동 감지.</p></div>
+        <div class="mapcard"><div class="bar"></div><div class="mn">STEP 04</div><h4>권한</h4><p>자동 OK · 승인 필요 · 금지.</p></div>
+        <div class="mapcard"><div class="bar"></div><div class="mn">STEP 05</div><h4>검증·배포</h4><p>먼저 검증, 통과하면 실제 가동.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 ── STEP 1 PRESET ─────────────────────────────────── -->
+  <section class="slide" data-step="1">
+    <aside class="rail" data-railskip></aside>
+    <div class="stage">
+      <div class="cols c2" style="align-items:center;gap:54px">
+        <div>
+          <div class="head" style="margin-bottom:24px">
+            <span class="eyebrow rise">Step 01 — 프리셋</span>
+            <h2 class="rise">시작점을 고르세요.</h2>
+            <p class="sub rise">자주 쓰는 비서 6종을 미리 만들어 뒀습니다. 고르면 페르소나·업무·MCP·권한이 한꺼번에 채워지고, 이후 단계에서 마음껏 고칠 수 있습니다.</p>
+          </div>
+          <p class="lead rise" style="font-size:16px"><span class="dim">기본형</span> 이메일 · 아침 브리핑 · 노션 메모 · 트렌드 리서치 · 할일 리마인더 &nbsp;·&nbsp; <span class="dim">그리고</span> <span class="jade">직접 설계</span></p>
+        </div>
+        <div class="mock rise">
+          <div class="mock-eye">1 / 5 · 프리셋 선택</div>
+          <h3>시작할 봇의 성격을 고르세요</h3>
+          <div class="preset">
+            <div class="pcard sel"><div class="pt">☀️ 아침 브리핑</div><div class="ps">오늘 일정과 새 메일을 매일 아침 한 번에.</div><div class="pm">gmail · calendar</div></div>
+            <div class="pcard"><div class="pt">📧 이메일 비서</div><div class="ps">받은편지함을 매일 요약·선별.</div><div class="pm">gmail</div></div>
+            <div class="pcard"><div class="pt">📝 노션 메모</div><div class="ps">문서를 검색·요약·정리.</div><div class="pm">notion</div></div>
+            <div class="pcard"><div class="pt">🔍 트렌드 리서치</div><div class="ps">뉴스·트렌드 수집 후 리포트.</div><div class="pm">firecrawl · notion</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 ── STEP 2 PERSONA ────────────────────────────────── -->
+  <section class="slide" data-step="2">
+    <aside class="rail" data-railskip></aside>
+    <div class="stage">
+      <div class="cols c2" style="align-items:center;gap:54px">
+        <div>
+          <div class="head" style="margin-bottom:24px">
+            <span class="eyebrow rise">Step 02 — 페르소나</span>
+            <h2 class="rise">어떻게 말 걸어줄까요?</h2>
+            <p class="sub rise">호칭·말투·언어·응답 길이를 고르면, 봇의 첫 문장이 바로 미리보기로 나타납니다. 보고형·친근형·격식형 중 골라보세요.</p>
+          </div>
+          <p class="lead rise" style="font-size:16px">응답 길이는 <span class="jade">3줄(간결) ~ 15줄(상세)</span> 슬라이더로. 폰으로 받는 알림이라, 짧게가 보통 정답입니다.</p>
+        </div>
+        <div class="mock rise">
+          <div class="mock-eye">2 / 5 · 페르소나</div>
+          <h3>말투</h3>
+          <div class="tones">
+            <div class="tone"><div class="tl">보고형</div><div class="te">"개발자님, 오늘 미팅 2건이 있습니다."</div></div>
+            <div class="tone sel"><div class="tl">친근형</div><div class="te">"오늘 일정 알려드릴게요! 미팅 2건 있어요."</div></div>
+            <div class="tone"><div class="tl">격식형</div><div class="te">"안녕하세요. 오늘 미팅 2건을 안내드립니다."</div></div>
+          </div>
+          <div class="preview-strip">
+            <div class="pl">미리보기</div>
+            <div class="pv">대표님, 오늘 일정 알려드릴게요! 미팅 2건 있어요. — 최대 6줄로 간결하게 요약합니다.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 ── STEP 3 TASKS → MCP (signature) ────────────────── -->
+  <section class="slide" data-step="3">
+    <aside class="rail" data-railskip></aside>
+    <div class="stage">
+      <div class="cols c2" style="align-items:center;gap:54px">
+        <div>
+          <div class="head" style="margin-bottom:22px">
+            <span class="eyebrow rise">Step 03 — 업무 · 자동 감지</span>
+            <h2 class="rise">말로 적으면,<br>도구는 알아서 붙습니다.</h2>
+            <p class="sub rise">"메일", "일정", "트렌드" 같은 단어를 읽고 필요한 MCP를 자동으로 골라줍니다. 무엇을 연결할지 직접 고민할 필요가 없습니다.</p>
+          </div>
+          <p class="lead rise" style="font-size:16px">실행 시점도 함께 — <span class="jade">매일 07:00</span>, 매주 요일·시각, 즉시 알림 폴링 주기까지 한 줄에서.</p>
+        </div>
+        <div class="mock rise">
+          <div class="mock-eye">3 / 5 · 업무</div>
+          <h3>매일</h3>
+          <div class="taskbox">매일 아침 오늘 <b>일정</b>과 새로 온 <b>메일</b>을 한 번에 통합 브리핑<span class="tcur"></span></div>
+          <div class="detect">
+            <div class="dl">자동 감지된 MCP</div>
+            <div class="ds">감지 즉시 등록되고, 키 입력 또는 안내로 연결을 마칩니다.</div>
+            <div class="mcps">
+              <span class="mcp show d1">gmail</span>
+              <span class="mcp show d2">calendar</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 ── STEP 4 PERMISSIONS (safety) ───────────────────── -->
+  <section class="slide" data-step="4">
+    <aside class="rail" data-railskip></aside>
+    <div class="stage">
+      <div class="head">
+        <span class="eyebrow rise">Step 04 — 권한 · 안전 모델</span>
+        <h2 class="rise">색으로 정해두는, 봇의 권한.</h2>
+        <p class="sub rise">조회는 알아서, 발송은 물어보고, 삭제는 절대로. MCP에 맞는 도구 패턴을 한 번에 추천하고, 위험한 작업일수록 제동을 겁니다.</p>
+      </div>
+      <div class="tiers rise">
+        <div class="tier a">
+          <div class="tlabel"><span class="tdot"></span> 자동 OK</div>
+          <div class="tdesc">승인 없이 즉시 실행 — 조회·검색·읽기 등 되돌릴 수 있는 안전한 작업.</div>
+          <div class="ttok"><span class="tok">mcp__gmail__list_*</span><span class="tok">mcp__calendar__list_*</span></div>
+        </div>
+        <div class="tier b">
+          <div class="tlabel"><span class="tdot"></span> 승인 필요</div>
+          <div class="tdesc">실행 전 폰에서 ✅/❌ 확인 — 메일 발송·일정 생성처럼 외부로 나가는 작업.</div>
+          <div class="ttok"><span class="tok">mcp__gmail__send_*</span><span class="tok">mcp__calendar__create_*</span></div>
+        </div>
+        <div class="tier c">
+          <div class="tlabel"><span class="tdot"></span> 금지</div>
+          <div class="tdesc">절대 실행 불가 — 삭제·취소처럼 되돌릴 수 없는 작업은 아예 차단.</div>
+          <div class="ttok"><span class="tok">mcp__gmail__delete_*</span><span class="tok">mcp__*__trash_*</span></div>
+        </div>
+      </div>
+      <p class="lead rise" style="margin-top:26px;font-size:15.5px">유효하지 않은 패턴은 <span class="rose">취소선으로 표시</span>되고 settings.json에 들어가지 않습니다 — 오타가 봇을 망치지 못하도록.</p>
+    </div>
+  </section>
+
+  <!-- 08 ── STEP 5 VERIFY/DEPLOY ──────────────────────────── -->
+  <section class="slide" data-step="5">
+    <aside class="rail" data-railskip></aside>
+    <div class="stage">
+      <div class="cols c2" style="align-items:center;gap:48px">
+        <div>
+          <div class="head" style="margin-bottom:22px">
+            <span class="eyebrow rise">Step 05 — 검증 · 배포</span>
+            <h2 class="rise">먼저 검증, 그다음 가동.</h2>
+            <p class="sub rise">실제로 배포하기 전에 똑같은 경로를 안전하게 한 번 돌려봅니다. 산출물을 만들고 내용까지 확인한 뒤에야 진짜 봇을 띄웁니다.</p>
+          </div>
+          <div class="deploy-btns rise">
+            <div class="dbtn primary"><div class="dn">검증 생성</div><div class="dd">파일을 생성하고 내용을 점검 — 실제 호출 없음.</div></div>
+            <div class="dbtn"><div class="dn">실제 배포</div><div class="dd">사전검사 통과 후에만 활성화.</div></div>
+          </div>
+        </div>
+        <div class="term rise">
+          <div class="term-bar"><i class="t1"></i><i class="t2"></i><i class="t3"></i><span>실행 로그 · live</span></div>
+          <div class="term-body">
+            <div class="step-l">[1/9] preflight 통과</div>
+            <div class="step-l">[2/9] 산출물 생성 완료</div>
+            <div class="step-l">[3/9] CLAUDE.md 운영 지침 반영</div>
+            <div class="step-l">[4/9] 권한 정책 병합 완료</div>
+            <div class="step-l">[6/9] launchd 스케줄 설치</div>
+            <div class="step-l">[9/9] channels 세션 확인 완료</div>
+            <div class="step-l ok">✓ 배포 완료 — Discord 알림 전송됨</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 09 ── BEHIND THE SCENES ─────────────────────────────── -->
+  <section class="slide" data-step="0">
+    <aside class="rail" data-railskip></aside>
+    <div class="stage">
+      <div class="head">
+        <span class="eyebrow rise">무대 뒤</span>
+        <h2 class="rise">클릭 한 번이 만든 것들.</h2>
+        <p class="sub rise">"배포"를 누르면 9단계 파이프라인이 흩어진 설정 파일을 한꺼번에, 정확하게 써 내려갑니다.</p>
+      </div>
+      <div class="pipe rise">
+        <div class="prow"><span class="pi">01–02</span><span class="pf">봇 설계서 · 운영 매뉴얼</span><span class="px">산출물 생성</span></div>
+        <div class="prow"><span class="pi">03</span><span class="pf">CLAUDE.md</span><span class="px">페르소나·업무 지침</span></div>
+        <div class="prow"><span class="pi">04</span><span class="pf">.claude/settings.json</span><span class="px">권한 병합·정제</span></div>
+        <div class="prow"><span class="pi">05</span><span class="pf">OPERATIONS.md</span><span class="px">운영 규칙 설치</span></div>
+        <div class="prow"><span class="pi">06</span><span class="pf">LaunchAgents plist</span><span class="px">매일·매주 스케줄</span></div>
+        <div class="prow"><span class="pi">07</span><span class="pf">cron</span><span class="px">즉시 알림 폴링</span></div>
+        <div class="prow"><span class="pi">08</span><span class="pf">access.json</span><span class="px">채널 접근 정책</span></div>
+        <div class="prow"><span class="pi">09</span><span class="pf">channels 세션</span><span class="px">실행 확인·재기동</span></div>
+      </div>
+      <p class="lead rise" style="margin-top:24px;font-size:15.5px"><span class="jade">손으로 5개 파일</span>을 맞추던 일이, <span class="jade">검증된 9단계</span>로.</p>
+    </div>
+  </section>
+
+  <!-- 10 ── SAFETY / PREFLIGHT ────────────────────────────── -->
+  <section class="slide" data-step="0">
+    <aside class="rail" data-railskip></aside>
+    <div class="stage">
+      <div class="cols c2" style="gap:54px;align-items:center">
+        <div>
+          <div class="head" style="margin-bottom:20px">
+            <span class="eyebrow rise">안전장치</span>
+            <h2 class="rise">띄우기 전에,<br>준비됐는지부터.</h2>
+            <p class="sub rise">사전검사가 통과해야만 "실제 배포" 버튼이 열립니다. 그리고 가동 직후, 봇이 정말 살아있는지 다시 점검합니다.</p>
+          </div>
+          <p class="lead rise" style="font-size:15.5px">마지막 확인은 가장 확실한 방법으로 — 폰 Discord에서 <span class="jade">"오늘 브리핑해줘"</span>를 보내 30초 안에 답이 오는지.</p>
+        </div>
+        <div class="checks rise">
+          <div class="check"><span class="ck">✓</span><span class="cn">bot-build 스킬 링크</span><span class="cx">symlink</span></div>
+          <div class="check"><span class="ck">✓</span><span class="cn">Claude CLI 로그인</span><span class="cx">auth status</span></div>
+          <div class="check"><span class="ck">✓</span><span class="cn">Discord 봇 토큰</span><span class="cx">.env</span></div>
+          <div class="check"><span class="ck">✓</span><span class="cn">DM 허용 대상 등록</span><span class="cx">access.json</span></div>
+          <div class="check"><span class="ck">✓</span><span class="cn">DM 정책 설정됨</span><span class="cx">allowlist</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 ── CLOSING ───────────────────────────────────────── -->
+  <section class="slide close-stage" data-step="0">
+    <div class="cover-grid"></div>
+    <p class="eyebrow rise">Ready</p>
+    <h1 class="rise">질문 몇 개면,<br>비서가 <span class="jade">출근</span>합니다.</h1>
+    <p class="sub rise" style="font-size:20px;color:var(--fg-2);max-width:40ch">프리셋을 고르고, 말투를 정하고, 할 일을 적으면 끝. 나머지는 대시보드가 합니다.</p>
+    <div class="run rise"><span class="prompt">$</span><span class="cmd">npm run dev</span><span class="dim">→ localhost:3000</span></div>
+  </section>
+
+</div>
+
+<!-- HUD -->
+<div class="hint"><span class="kbd">←</span><span class="kbd">→</span> 또는 <span class="kbd">Space</span> 로 이동</div>
+<div class="hud">
+  <div class="dots" id="dots"></div>
+  <div class="counter"><b id="cur">01</b> / <span id="tot">12</span></div>
+</div>
+
+<script>
+(function(){
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var dotsWrap=document.getElementById('dots');
+  var curEl=document.getElementById('cur'), totEl=document.getElementById('tot');
+  var i=0;
+  totEl.textContent=String(slides.length).padStart(2,'0');
+
+  slides.forEach(function(s,idx){
+    var b=document.createElement('button');
+    b.className='dot'; b.setAttribute('aria-label','슬라이드 '+(idx+1));
+    b.onclick=function(){go(idx)};
+    dotsWrap.appendChild(b);
+  });
+  var dots=[].slice.call(dotsWrap.children);
+
+  // Build the command rail per slide reflecting active wizard step.
+  var STEPS=[['프리셋','페르소나','업무','권한','검증·배포']];
+  slides.forEach(function(s){
+    var rail=s.querySelector('[data-railskip]');
+    if(!rail) return;
+    var step=parseInt(s.getAttribute('data-step'),10)||0;
+    var html=''+
+      '<div class="rail-brand"><div class="rail-logo">B</div><div><b>Bot Build</b><span>DASHBOARD</span></div></div>'+
+      '<div><div class="rail-eyebrow" style="margin-bottom:14px">SETUP · 5 STEPS</div><div class="steps">';
+    var names=['프리셋','페르소나','업무','권한','검증·배포'];
+    for(var n=1;n<=5;n++){
+      var cls='step'+(step>0&&n<step?' done':'')+(n===step?' on':'');
+      html+='<div class="'+cls+'"><span class="num">0'+n+'</span><span class="lbl">'+names[n-1]+'</span></div>';
+    }
+    html+='</div></div>'+
+      '<div class="rail-foot" style="margin-top:auto"><span class="led"></span> '+(step>0?('STEP 0'+step+' / 05'):'OVERVIEW')+'</div>';
+    rail.innerHTML=html;
+  });
+
+  function go(n){
+    if(n<0)n=0; if(n>=slides.length)n=slides.length-1;
+    slides[i].classList.remove('active');
+    dots[i].classList.remove('on');
+    i=n;
+    slides[i].classList.add('active');
+    dots[i].classList.add('on');
+    curEl.textContent=String(i+1).padStart(2,'0');
+  }
+  function next(){if(i<slides.length-1)go(i+1)}
+  function prev(){if(i>0)go(i-1)}
+
+  document.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();next();}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();prev();}
+    else if(e.key==='Home'){go(0);} else if(e.key==='End'){go(slides.length-1);}
+  });
+  // click to advance (ignore clicks on dots)
+  document.addEventListener('click',function(e){
+    if(e.target.closest('.hud')||e.target.closest('.hint'))return;
+    next();
+  });
+  // touch swipe
+  var x0=null;
+  document.addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});
+  document.addEventListener('touchend',function(e){
+    if(x0===null)return; var dx=e.changedTouches[0].clientX-x0;
+    if(Math.abs(dx)>50){dx<0?next():prev();} x0=null;
+  },{passive:true});
+
+  go(0);
+})();
+</script>
+</body>
+</html>
